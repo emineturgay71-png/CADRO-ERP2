@@ -808,6 +808,14 @@ data_import_providers = {
 	"Supplier": "erpnext.utilities.party_import_provider.PartyImportProvider",
 }
 
+# Fixtures
+# --------
+# JSON fixture files to be installed during bench migrate.
+# These are stored under erpnext/regional/turkey/fixtures/
+fixtures = [
+	"erpnext/regional/turkey/fixtures/tr_tax_reports.json",
+]
+
 # Expose method source code through the API discovery endpoints. Safe for open
 # source apps and helps API clients understand what a method does.
 expose_discovery_source = True
