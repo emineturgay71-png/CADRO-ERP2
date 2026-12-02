@@ -1,4 +1,4 @@
-import { lazy, useEffect } from 'react'
+import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { FrappeProvider } from 'frappe-react-sdk'
 import { Toaster } from '@/components/ui/sonner'
@@ -11,46 +11,48 @@ import { ThemeProvider } from './components/ui/theme-provider'
 const BankStatementImporter = lazy(() => import('@/pages/BankStatementImporter'))
 const ViewBankStatementImportLog = lazy(() => import('@/pages/ViewBankStatementImportLog'))
 
-function App() {
-	useEffect(() => {
-		// Check if user is logged in by checking the Cookie "user_id"
-		// In Frappe, unauthenticated users are "Guest"
-		const userId = document.cookie?.split('; ').find(row => row.startsWith('user_id='))?.split('=')[1]?.trim()
-		const isLoggedIn = userId !== 'Guest'
+// Accounting workspace: core financial pages (Faz 6)
+const ChartOfAccounts = lazy(() => import('@/pages/Accounting/ChartOfAccounts'))
+const GLPostingProfiles = lazy(() => import('@/pages/Accounting/PostingProfiles'))
+const GeneralLedger = lazy(() => import('@/pages/Accounting/GeneralLedger'))
+const TrialBalance = lazy(() => import('@/pages/Accounting/TrialBalance'))
+const FinancialStatements = lazy(() => import('@/pages/Accounting/FinancialStatements'))
+const TurkishReports = lazy(() => import('@/pages/Accounting/TurkishReports'))
+const EDocumentManager = lazy(() => import('@/pages/Accounting/EDocumentManager'))
 
-		if (!isLoggedIn) {
-			if (import.meta.env.DEV) {
-				return
-			}
-			// Redirect to Frappe login page
-			window.location.href = '/login?redirect-to=/banking'
-			return
-		}
-	}, [])
+function App() {
 
 	return (
-		<LucideProvider
-			strokeWidth={1.5}
-		>
+		<LucideProvider strokeWidth={1.5}>
 			<TooltipProvider>
 				<FrappeProvider
-					swrConfig={{
-						errorRetryCount: 2
-					}}
-					socketPort={import.meta.env.VITE_SOCKET_PORT}
+					swrConfig={{ errorRetryCount: 2 }}
+					socketPort={import.meta.env.VITE_SOCKET_PORT || window.location.port}
 					siteName={window.frappe?.boot?.sitename ?? import.meta.env.VITE_SITE_NAME}>
-					<ThemeProvider
-						defaultTheme={window.frappe?.boot?.desk_theme ?? "Automatic"}
-					>
+					<ThemeProvider defaultTheme={window.frappe?.boot?.desk_theme ?? 'Automatic'}>
 						{window.frappe?.boot?.user?.name && window.frappe?.boot?.user?.name !== 'Guest' &&
-							<BrowserRouter basename={import.meta.env.VITE_BASE_NAME ? `/${import.meta.env.VITE_BASE_NAME}` : ''}>
+							<BrowserRouter>
 								<Routes>
-									<Route index element={<BankReconciliation />} />
-									<Route path="/statement-importer" element={<BankStatementImporterContainer />}>
+									{/* Banking: reconciliation, statement import */}
+									<Route path="/banking" element={<BankReconciliation />} />
+									<Route path="/banking/statement-importer" element={<BankStatementImporterContainer />}>
 										<Route index element={<BankStatementImporter />} />
 										<Route path=":id" element={<ViewBankStatementImportLog />} />
 									</Route>
-									<Route path="*" element={<Navigate to="/" />} />
+
+									{/* Accounting: GL, chart of accounts, posting profiles, reports */}
+									<Route path="/banking/accounting">
+										<Route path="chart-of-accounts" element={<ChartOfAccounts />} />
+										<Route path="posting-profiles" element={<GLPostingProfiles />} />
+										<Route path="general-ledger" element={<GeneralLedger />} />
+										<Route path="trial-balance" element={<TrialBalance />} />
+										<Route path="financial-statements" element={<FinancialStatements />} />
+										<Route path="tr-reports" element={<TurkishReports />} />
+										<Route path="e-documents" element={<EDocumentManager />} />
+									</Route>
+
+									<Route path="/" element={<Navigate to="/banking" />} />
+									<Route path="*" element={<Navigate to="/banking" />} />
 								</Routes>
 							</BrowserRouter>
 						}

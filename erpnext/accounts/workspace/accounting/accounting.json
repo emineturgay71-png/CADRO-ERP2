@@ -338,9 +338,75 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "Tax & Compliance",
-   "link_count": 7,
+   "link_count": 13,
    "onboard": 0,
    "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "TR KDV Beyannamesi",
+   "link_count": 0,
+   "link_to": "TR KDV Beyannamesi",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for": "Turkey",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "TR Muhtasar Beyanname",
+   "link_count": 0,
+   "link_to": "TR Muhtasar Beyanname",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for": "Turkey",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "TR BA Formu",
+   "link_count": 0,
+   "link_to": "TR BA Formu",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for": "Turkey",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "TR BS Formu",
+   "link_count": 0,
+   "link_to": "TR BS Formu",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for": "Turkey",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "TR KDV Tevkifatı",
+   "link_count": 0,
+   "link_to": "TR KDV Tevkifatı",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for": "Turkey",
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 1,
+   "label": "TR Stopaj Bildirimi",
+   "link_count": 0,
+   "link_to": "TR Stopaj Bildirimi",
+   "link_type": "Report",
+   "onboard": 0,
+   "only_for": "Turkey",
+   "type": "Link"
   },
   {
    "hidden": 0,
@@ -881,6 +947,7 @@
    "link_to": "Lower Deduction Certificate",
    "link_type": "DocType",
    "onboard": 0,
+   "only_for": "India",
    "type": "Link"
   },
   {

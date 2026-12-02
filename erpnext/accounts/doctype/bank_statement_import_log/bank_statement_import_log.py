@@ -4,6 +4,7 @@
 import io
 import json
 import re
+import unicodedata
 from datetime import datetime
 
 import frappe
@@ -17,6 +18,15 @@ from frappe.utils.xlsxutils import (
 )
 
 from erpnext.accounts.doctype.bank_account.bank_account import _set_closing_balance_as_per_statement
+
+# A statement with more rows than this is imported by a background job: the import costs roughly
+# 20-25 ms per row, so a large file would run into the web request timeout (gunicorn and the
+# reverse proxy both stop a request after 120 s) and be lost. Rows are committed in batches there,
+# so an interrupted import keeps what it did and can simply be started again (rows already
+# imported are skipped as duplicates).
+BACKGROUND_IMPORT_THRESHOLD = 1000
+BACKGROUND_IMPORT_COMMIT_EVERY = 200
+BACKGROUND_IMPORT_TIMEOUT = 3600
 
 
 class BankStatementImportLog(Document):
@@ -488,8 +498,42 @@ class BankStatementImportLog(Document):
 	@frappe.whitelist(methods=["POST"])
 	def insert_transactions(self):
 		if self.status == "Completed":
+			frappe.throw(
+				_("This statement has already been imported."), title=_("Already Imported")
+			)
+		if self.status == "In Progress" and not self.import_is_stale():
+			frappe.throw(
+				_("This statement is already being imported."), title=_("Import In Progress")
+			)
+
+		final_transactions = self.get_importable_transactions()
+
+		if len(final_transactions) > BACKGROUND_IMPORT_THRESHOLD:
+			self.status = "In Progress"
+			self.save()
+			frappe.enqueue(
+				run_background_import,
+				queue="long",
+				timeout=BACKGROUND_IMPORT_TIMEOUT,
+				enqueue_after_commit=True,
+				name=self.name,
+			)
 			return
 
+		self.import_transactions(final_transactions)
+
+	def import_is_stale(self) -> bool:
+		"""True when a background import was queued longer ago than its timeout allows.
+
+		Such a job can no longer be running (it died, or never started, e.g. the worker could not
+		reach the database), so the log must not stay "In Progress" forever: the user may start it
+		again, and rows that were already imported are skipped as duplicates.
+		"""
+		age = frappe.utils.time_diff_in_seconds(frappe.utils.now_datetime(), self.modified)
+		return age > BACKGROUND_IMPORT_TIMEOUT + 300
+
+	def get_importable_transactions(self) -> list:
+		"""Check that the bank account can receive the import and return the rows to import."""
 		company, account, is_company_account, disabled = frappe.get_value(
 			"Bank Account", self.bank_account, ["company", "account", "is_company_account", "disabled"]
 		)
@@ -504,10 +548,6 @@ class BankStatementImportLog(Document):
 				_("The bank account is disabled. Please enable it"), title=_("Disabled Bank Account")
 			)
 
-		currency = frappe.get_value("Account", account, "account_currency")
-
-		progress = 0
-
 		if self.is_pdf():
 			final_transactions = self.get_pdf_final_transactions()
 		else:
@@ -515,9 +555,35 @@ class BankStatementImportLog(Document):
 			transaction_rows, _starting_index, _ending_index = self.get_transaction_rows(raw_data)
 			final_transactions = self.get_final_transactions(transaction_rows=transaction_rows)
 
+		return final_transactions
+
+	def import_transactions(self, final_transactions: list, commit_every: int = 0):
+		"""Create the Bank Transactions. With `commit_every` the work is committed in batches."""
+		company, account = frappe.get_value("Bank Account", self.bank_account, ["company", "account"])
+		currency = frappe.get_value("Account", account, "account_currency")
+
+		progress = 0
 		total_transactions = len(final_transactions)
+		skipped_count = 0
 
 		for transaction in final_transactions:
+			# Guard against duplicate imports: skip a row already present for the same bank
+			# account on the same day with the same amount and reference number.
+			existing = frappe.db.exists(
+				"Bank Transaction",
+				{
+					"bank_account": self.bank_account,
+					"date": transaction.get("date"),
+					"deposit": transaction.get("deposit") or 0.0,
+					"withdrawal": transaction.get("withdrawal") or 0.0,
+					"reference_number": transaction.get("reference") or "",
+					"docstatus": 1,
+				},
+			)
+			if existing:
+				skipped_count += 1
+				continue
+
 			bank_tx = frappe.get_doc(
 				{
 					"doctype": "Bank Transaction",
@@ -536,6 +602,9 @@ class BankStatementImportLog(Document):
 			bank_tx.insert()
 			bank_tx.submit()
 			progress += 1
+
+			if commit_every and progress % commit_every == 0:
+				frappe.db.commit()  # nosemgrep: frappe-manual-commit
 
 			frappe.publish_realtime(
 				"bank-rec-statement-import-progress",
@@ -564,14 +633,74 @@ class BankStatementImportLog(Document):
 				self.bank_account, frappe.utils.getdate(self.end_date), self.closing_balance
 			)
 
-		from erpnext.accounts.doctype.bank_transaction_rule.bank_transaction_rule import run_rule_evaluation
+		# Only run rules when new transactions were actually created.
+		if progress > 0:
+			from erpnext.accounts.doctype.bank_transaction_rule.bank_transaction_rule import run_rule_evaluation
 
-		run_rule_evaluation()
+			run_rule_evaluation()
 
 		self.status = "Completed"
+		self.add_comment(
+			"Info",
+			_("Imported {0} transactions (skipped {1} duplicate rows).").format(
+				frappe.utils.cint(progress), frappe.utils.cint(skipped_count)
+			),
+		)
 		self.save()
 
+		frappe.publish_realtime(
+			"bank-rec-statement-import-complete",
+			{
+				"start_date": str(self.start_date) if self.start_date else None,
+				"end_date": str(self.end_date) if self.end_date else None,
+				"imported": progress,
+				"skipped": skipped_count,
+			},
+			doctype="Bank Statement Import Log",
+			docname=self.name,
+			after_commit=True,
+		)
 
+
+def run_background_import(name: str):
+	"""Import a large statement in a background job (see BACKGROUND_IMPORT_THRESHOLD).
+
+	On failure the work done since the last batch commit is rolled back, the log goes back to
+	"Not Started" with the reason in a comment, and the user can start the import again: the rows
+	already imported are skipped as duplicates.
+	"""
+	doc = frappe.get_doc("Bank Statement Import Log", name)
+	try:
+		doc.import_transactions(doc.get_importable_transactions(), commit_every=BACKGROUND_IMPORT_COMMIT_EVERY)
+	except Exception as error:
+		frappe.db.rollback()
+		doc.reload()
+		doc.status = "Not Started"
+		doc.add_comment("Info", _("The import stopped with an error and can be started again: {0}").format(str(error)[:300]))
+		doc.save()
+		frappe.publish_realtime(
+			"bank-rec-statement-import-failed",
+			{"error": str(error)[:300]},
+			doctype="Bank Statement Import Log",
+			docname=name,
+			after_commit=True,
+		)
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit
+		raise
+
+def fold_text(text) -> str:
+	"""Lowercase text with accents removed, aware of the Turkish dotted/dotless i.
+
+	Header and type cells are compared in this form, so "İŞLEM TARİHİ", "İşlem Tarihi" and
+	"islem tarihi" are the same text. A plain ``str.lower()`` turns "İ" into "i" plus a
+	combining dot, which no keyword would ever match.
+	"""
+	text = str(text or "").replace("İ", "I").replace("ı", "i")
+	decomposed = unicodedata.normalize("NFKD", text)
+	return "".join(char for char in decomposed if not unicodedata.combining(char)).lower().strip()
+
+
+# Keywords are written in folded form (no accents, "i" for both i and ı): "Açıklama" is "aciklama".
 HEADER_KEYWORDS = [
 	"date",
 	"amount",
@@ -584,10 +713,22 @@ HEADER_KEYWORDS = [
 	"deposit",
 	"withdrawal",
 	"balance",
+	# Turkish
+	"tarih",
+	"tutar",
+	"aciklama",
+	"referans",
+	"islem",
+	"borc",
+	"alacak",
+	"bakiye",
+	"cekilen",
+	"yatan",
+	"dekont",
 ]
 
 STANDARD_VARIABLES = {
-	"Date": ["date", "transaction date"],
+	"Date": ["date", "transaction date", "tarih", "islem tarihi"],
 	"Debit/Credit": [
 		"transaction type",
 		"cr/dr",
@@ -596,14 +737,24 @@ STANDARD_VARIABLES = {
 		"credit/debit",
 		"debit / credit",
 		"credit / debit",
+		# Turkish
+		"borc/alacak",
+		"alacak/borc",
+		"borc / alacak",
+		"alacak / borc",
+		"islem turu",
 	],
-	"Withdrawal": ["withdrawal", "debit"],
-	"Deposit": ["deposit", "credit"],
-	"Amount": ["amount"],
-	"Description": ["description", "particulars", "remarks", "narration", "detail", "reference"],
-	"Reference": ["reference", "ref", "tran id", "transaction id", "cheque", "check", "id", "chq"],
-	"Balance": ["balance"],
+	"Withdrawal": ["withdrawal", "debit", "borc", "cikis", "cekilen"],
+	"Deposit": ["deposit", "credit", "alacak", "giris", "yatan"],
+	"Amount": ["amount", "tutar", "miktar"],
+	"Description": ["description", "particulars", "remarks", "narration", "detail", "reference", "aciklama", "detay", "ayrinti"],
+	"Reference": ["reference", "ref", "tran id", "transaction id", "cheque", "check", "id", "chq", "referans", "dekont", "islem no", "fis no", "cek no", "sira no"],
+	"Balance": ["balance", "bakiye", "kalan"],
 }
+
+# A column whose header contains one of these never becomes the given variable. The Turkish
+# "Valör Tarihi" (value date) would otherwise take the Date mapping from the transaction date.
+EXCLUDED_HEADERS = {"Date": ["valor"]}
 
 # Map of standard column variable -> transaction row field
 FIELD_MAP = {
@@ -637,7 +788,7 @@ def detect_header_row(data: list[list]) -> tuple[int, int]:
 		for cell in row:
 			if not cell or not isinstance(cell, str):
 				continue
-			if any(keyword in cell.lower() for keyword in HEADER_KEYWORDS):
+			if any(keyword in fold_text(cell) for keyword in HEADER_KEYWORDS):
 				valid_columns += 1
 		if valid_columns > max_valid_columns:
 			max_valid_columns = valid_columns
@@ -665,8 +816,11 @@ def detect_column_mapping(header_row: list) -> list[dict]:
 			"maps_to": "Do not import",
 		}
 
+		folded = fold_text(cell).replace(".", "")
 		for standard_variable, names in STANDARD_VARIABLES.items():
-			if any(name in cell.lower().replace(".", "") for name in names):
+			if any(excluded in folded for excluded in EXCLUDED_HEADERS.get(standard_variable, ())):
+				continue
+			if any(name in folded for name in names):
 				if column_mapping.get(standard_variable, None) is None:
 					column["maps_to"] = standard_variable
 					column_mapping[standard_variable] = idx
@@ -864,13 +1018,13 @@ def compute_final_transactions(transaction_rows: list, date_format: str, amount_
 			else:
 				return abs(amount), 0
 
-		transaction_type = str(transaction_row.get("debit_credit") or "").strip().lower()
+		transaction_type = fold_text(transaction_row.get("debit_credit"))
 		amount = abs(get_float_amount(transaction_row.get("amount", "0")) or 0)
 
 		if amount_format == 'Transaction type column has "CR"/"DR" values':
 			# "credit" contains "cr". "debit" does not contain "dr", so it correctly falls
-			# through to the withdrawal side.
-			return (0, amount) if "cr" in transaction_type else (amount, 0)
+			# through to the withdrawal side. The Turkish "Alacak" is a credit, "Borç" a debit.
+			return (0, amount) if "cr" in transaction_type or "alacak" in transaction_type else (amount, 0)
 
 		if amount_format == 'Transaction type column has "C"/"D" values':
 			return (0, amount) if transaction_type == "c" else (amount, 0)
@@ -1062,14 +1216,37 @@ def render_pdf_pages(
 	return images
 
 
+def _decimal_separator(text: str) -> str:
+	"""Which character is the decimal point in a cleaned number: ".", "," or "" (none).
+
+	Understands "1,234.56" and "1.234,56" (the last separator is the decimal one), a lone
+	"320,40" (decimal comma) and grouped thousands ("1,234" / "1.250.000"). A lone "1.250" is
+	read as a decimal, as before.
+	"""
+	if "." in text and "," in text:
+		return "." if text.rfind(".") > text.rfind(",") else ","
+	if "," in text:
+		return "" if re.fullmatch(r"-?\d{1,3}(,\d{3})+", text) else ","
+	if text.count(".") > 1 and re.fullmatch(r"-?\d{1,3}(\.\d{3})+", text):
+		return ""
+	return "."
+
+
 def get_float_amount(amount):
 	if not amount:
 		return None
 
 	if isinstance(amount, str):
-		amount = amount.lower().replace(",", "").replace(" ", "").replace("cr", "").replace("dr", "")
-		# Remove any other alphabets and currency symbols - do not remove the minus or decimal sign
-		amount = re.sub(r"[^\d.-]", "", amount)
+		amount = amount.lower().replace(" ", "").replace("cr", "").replace("dr", "")
+		# Remove any other alphabets and currency symbols - do not remove the minus or the separators
+		amount = re.sub(r"[^\d.,-]", "", amount)
+		decimal = _decimal_separator(amount)
+		if decimal == ",":
+			amount = amount.replace(".", "").replace(",", ".")
+		elif decimal == ".":
+			amount = amount.replace(",", "")
+		else:
+			amount = amount.replace(",", "").replace(".", "")
 		try:
 			amount = float(amount)
 		except ValueError:
@@ -1161,7 +1338,7 @@ def get_file_properties(transactions: list):
 		if not amount:
 			continue
 
-		debit_credit = str(transaction.get("debit_credit") or "").strip().lower()
+		debit_credit = fold_text(transaction.get("debit_credit"))
 
 		# One vote per row, most specific signal first. Order matters: "withdrawal" contains
 		# "dr", so it must be matched before the loose cr/dr check or a Deposit/Withdrawal
@@ -1174,7 +1351,7 @@ def get_file_properties(transactions: list):
 			amount_format_frequency['Transaction type column has "Deposit"/"Withdrawal" values'] += 1
 		elif debit_credit in ("c", "d"):
 			amount_format_frequency['Transaction type column has "C"/"D" values'] += 1
-		elif any(token in debit_credit for token in ("cr", "dr", "debit")):
+		elif any(token in debit_credit for token in ("cr", "dr", "debit", "borc", "alacak")):
 			amount_format_frequency['Transaction type column has "CR"/"DR" values'] += 1
 		else:
 			# Nothing said which direction this is, so assume the amount carries the sign.

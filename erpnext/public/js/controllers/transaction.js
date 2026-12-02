@@ -891,6 +891,18 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 						if (!r.exc) {
 							frappe.run_serially([
 								() => {
+									// CADRO: Explicitly set item fields from API response
+									// because child:item does not auto-apply in this Frappe version
+									var d = locals[cdt][cdn];
+									var fields = ["item_name", "description",
+										"uom", "conversion_factor", "income_account", "expense_account"];
+									fields.forEach(function(f) {
+										if (r.message[f] !== undefined && !d[f]) {
+											frappe.model.set_value(cdt, cdn, f, r.message[f]);
+										}
+									});
+								},
+								() => {
 									if (
 										item.docstatus === 0 &&
 										frappe.meta.has_field(item.doctype, "use_serial_batch_fields") &&

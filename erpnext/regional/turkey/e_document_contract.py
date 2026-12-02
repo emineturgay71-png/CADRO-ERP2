@@ -1,0 +1,297 @@
+"""Provider-independent e-document adapter contract for Turkish fiscal compliance.
+
+This module defines the interface that every e-belge / e-fatura provider
+integration must implement.  No provider-specific logic, API keys or URLs
+belong here — those live in their own adapter package.
+
+IMPORTANT: This contract does NOT claim official GİB compliance.  Every
+implementation must be validated by a certified fiscal consultant before
+use with real e-documents.
+"""
+
+from __future__ import annotations
+
+import abc
+import enum
+from typing import Any
+
+import frappe
+
+
+class DocumentDirection(str, enum.Enum):
+    """Whether the e-document is sent or received."""
+
+    OUTBOUND = "outbound"
+    INBOUND = "inbound"
+
+
+class DocumentType(str, enum.Enum):
+    """Turkish e-document types supported by the contract."""
+
+    E_FATURA = "e-fatura"
+    E_ARSIV = "e-arsiv"
+    E_IRSALIYE = "e-irsaliye"
+    E_DEFTER = "e-defter"
+
+
+class DocumentStatus(str, enum.Enum):
+    """Life-cycle states an e-document can be in."""
+
+    DRAFT = "draft"             # preparing, not yet submitted to provider
+    QUEUED = "queued"           # submitted, waiting for provider processing
+    PROCESSING = "processing"   # provider is enriching / signing
+    ACCEPTED = "accepted"       # successfully delivered / registered
+    REJECTED = "rejected"       # provider or GİB rejected
+    CANCELLED = "cancelled"     # successfully cancelled after acceptance
+    FAILED = "failed"           # unrecoverable technical error
+
+
+# Allowed status changes. Everything else is rejected, so an auditor can rely on the log.
+VALID_TRANSITIONS: dict[DocumentStatus, set[DocumentStatus]] = {
+    DocumentStatus.DRAFT: {DocumentStatus.QUEUED},
+    DocumentStatus.QUEUED: {DocumentStatus.PROCESSING, DocumentStatus.FAILED},
+    DocumentStatus.PROCESSING: {DocumentStatus.ACCEPTED, DocumentStatus.REJECTED, DocumentStatus.FAILED},
+    DocumentStatus.ACCEPTED: {DocumentStatus.CANCELLED},
+    DocumentStatus.REJECTED: {DocumentStatus.QUEUED},
+    DocumentStatus.CANCELLED: set(),
+    DocumentStatus.FAILED: {DocumentStatus.QUEUED},
+}
+
+
+def can_transition(current: str, new: str) -> bool:
+    """True if a log may move from status ``current`` to ``new`` (plain strings or enum values)."""
+    try:
+        return DocumentStatus(new) in VALID_TRANSITIONS[DocumentStatus(current)]
+    except (ValueError, KeyError):
+        return False
+
+
+class EInvoice(abc.ABC):
+    """Abstract e-fatura / e-arsiv invoice adapter."""
+
+    @abc.abstractmethod
+    def send(self, invoice_doc: dict[str, Any]) -> str:
+        """Submit an invoice to the e-document provider.
+
+        Returns the provider's correlation ID.  The caller is responsible
+        for recording this ID and polling for the final status.
+        """
+
+    @abc.abstractmethod
+    def cancel(self, correlation_id: str) -> str:
+        """Request cancellation of a previously accepted e-invoice.
+
+        Returns a new correlation ID for the cancellation request.
+        """
+
+    @abc.abstractmethod
+    def status(self, correlation_id: str) -> DocumentStatus:
+        """Poll the current status of an e-invoice from its correlation ID."""
+
+    @abc.abstractmethod
+    def download_pdf(self, correlation_id: str) -> bytes | None:
+        """Download the signed / stamped PDF (when available)."""
+
+    @abc.abstractmethod
+    def download_ubl(self, correlation_id: str) -> bytes | None:
+        """Download the UBL-TR XML representation."""
+
+
+class EDespatch(abc.ABC):
+    """Abstract e-irsaliye adapter."""
+
+    @abc.abstractmethod
+    def send(self, despatch_doc: dict[str, Any]) -> str:
+        """Submit an e-irsaliye."""
+
+    @abc.abstractmethod
+    def status(self, correlation_id: str) -> DocumentStatus:
+        """Poll the status."""
+
+
+class ELedger(abc.ABC):
+    """Abstract e-defter adapter."""
+
+    @abc.abstractmethod
+    def submit(self, period: str, data: bytes) -> str:
+        """Submit e-defter data for a fiscal period (YYYYMM)."""
+
+    @abc.abstractmethod
+    def status(self, correlation_id: str) -> DocumentStatus:
+        """Poll the status."""
+
+
+# Registry of provider adapters.  At Phase 4 only the interface is defined;
+# a concrete provider is selected before Phase 4 acceptance.
+ADAPTERS: dict[str, EInvoice | EDespatch | ELedger] = {}
+
+
+def get_einvoice_adapter() -> EInvoice:
+	"""Seçili e-fatura adaptörünü döndür (GİB ayarlarına göre).
+
+	GIB EBelge Settings'te seçili adaptör tipine göre uygun sınıfı döndürür.
+	Varsayılan: GIB Özel Entegrasyon.
+
+	Returns:
+		EInvoice implementasyonu (sağlayıcıya özel adapter)
+	"""
+	adaptor_type = _get_gib_setting("adaptor_type", "GIB")
+	is_arsiv = _get_gib_setting("is_e_arsiv", False)
+	api_key = _get_gib_setting("provider_api_key", "")
+	api_url = _get_gib_setting("provider_api_url", "")
+
+	if adaptor_type == "Parasut":
+		from erpnext.regional.turkey.parasut_adapter import ParasutEInvoiceAdapter, ParasutEArsivAdapter
+
+		if is_arsiv:
+			return ParasutEArsivAdapter(api_key=api_key, base_url=api_url)
+		return ParasutEInvoiceAdapter(api_key=api_key, base_url=api_url)
+
+	if adaptor_type == "Logo":
+		from erpnext.regional.turkey.logo_adapter import LogoEInvoiceAdapter, LogoEArsivAdapter
+
+		if is_arsiv:
+			return LogoEArsivAdapter(api_key=api_key, base_url=api_url)
+		return LogoEInvoiceAdapter(api_key=api_key, base_url=api_url)
+
+	if adaptor_type == "Uyumsoft":
+		from erpnext.regional.turkey.logo_adapter import UyumsoftEInvoiceAdapter
+
+		return UyumsoftEInvoiceAdapter(api_key=api_key, base_url=api_url)
+
+	# Default: GIB
+	from erpnext.regional.turkey.gib_adapter import (
+		GIBEInvoiceAdapter,
+		GIBEArsivAdapter,
+	)
+
+	if is_arsiv:
+		return GIBEArsivAdapter()
+	return GIBEInvoiceAdapter()
+
+
+def get_edespatched_adapter() -> EDespatch:
+	"""Seçili e-irsaliye adaptörünü döndür."""
+	adaptor_type = _get_gib_setting("adaptor_type", "GIB")
+	api_key = _get_gib_setting("provider_api_key", "")
+	api_url = _get_gib_setting("provider_api_url", "")
+
+	if adaptor_type == "Parasut":
+		from erpnext.regional.turkey.parasut_adapter import ParasutEIrsaliyeAdapter
+
+		return ParasutEIrsaliyeAdapter(api_key=api_key, base_url=api_url)
+
+	from erpnext.regional.turkey.gib_adapter import GIBEIrsaliyeAdapter
+	return GIBEIrsaliyeAdapter()
+
+
+def get_eledger_adapter() -> ELedger:
+	"""Seçili e-defter adaptörünü döndür."""
+	from erpnext.regional.turkey.gib_adapter import GIBEDefterAdapter
+	return GIBEDefterAdapter()
+
+
+@frappe.whitelist()
+def send_einvoice(sales_invoice_name: str) -> dict:
+	"""Bir Sales Invoice'i e-fatura olarak gönder.
+
+	Args:
+		sales_invoice_name: Sales Invoice doküman adı
+
+	Returns:
+		{"status": "...", "correlation_id": "...", "message": "..."}
+	"""
+	import frappe
+	from erpnext.regional.turkey.e_document_queue import (
+		create_log_entry,
+		transition_log,
+		idempotent_send_log,
+	)
+
+	# Mükerrer gönderim kontrolü
+	existing = idempotent_send_log("Sales Invoice", sales_invoice_name, "e-fatura")
+	if existing:
+		return {
+			"status": "already_sent",
+			"correlation_id": existing,
+			"message": "Bu fatura zaten gönderilmiş.",
+		}
+
+	# Fatura verisini hazırla
+	si = frappe.get_doc("Sales Invoice", sales_invoice_name)
+	if si.docstatus != 1:
+		frappe.throw(frappe._("Yalnızca onaylanmış faturalar e-fatura olarak gönderilebilir."))
+
+	invoice_data = {
+		"name": si.name,
+		"posting_date": str(si.posting_date),
+		"currency": si.currency or "TRY",
+		"company": si.company,
+		"customer": si.customer,
+		"customer_name": si.customer_name,
+		"net_total": si.net_total,
+		"grand_total": si.grand_total,
+		"total_taxes_and_charges": si.total_taxes_and_charges,
+		"company_tax_id": frappe.db.get_value("Company", si.company, "tax_id"),
+		"customer_tax_id": frappe.db.get_value("Customer", si.customer, "tax_id"),
+		"is_return": si.is_return,
+		"items": [
+			{
+				"item_name": item.item_name or item.item_code,
+				"qty": item.qty,
+				"rate": item.rate,
+				"amount": item.amount,
+			}
+			for item in si.items
+		],
+		"taxes": [
+			{
+				"tax_rate": tax.tax_rate,
+				"tax_amount": tax.tax_amount,
+			}
+			for tax in si.taxes
+			if tax.tax_amount > 0
+		] if hasattr(si, "taxes") else [],
+	}
+
+	# Kayıt oluştur
+	log_name = create_log_entry("e-fatura", "outbound", "Sales Invoice", si.name)
+	transition_log(log_name, DocumentStatus.QUEUED.value)
+
+	try:
+		# Adaptör ile gönder
+		adapter = get_einvoice_adapter()
+		correlation_id = adapter.send(invoice_data)
+		transition_log(log_name, DocumentStatus.PROCESSING.value, correlation_id=correlation_id)
+
+		# Durum sorgula
+		gib_status = adapter.status(correlation_id)
+		transition_log(
+			log_name,
+			gib_status.value,
+			response={"gib_status": gib_status.value},
+		)
+
+		return {
+			"status": gib_status.value,
+			"correlation_id": correlation_id,
+			"message": f"E-Fatura gönderildi, durum: {gib_status.value}",
+		}
+	except Exception as e:
+		transition_log(log_name, DocumentStatus.FAILED.value, error=str(e))
+		return {
+			"status": "failed",
+			"correlation_id": "",
+			"message": str(e),
+		}
+
+
+def _get_gib_setting(field: str, default: Any = None) -> Any:
+	"""GİB EBelge Settings'ten bir alan değeri oku."""
+	try:
+		if frappe.db.exists("DocType", "GIB EBelge Settings"):
+			settings = frappe.get_single("GIB EBelge Settings")
+			return getattr(settings, field, default)
+	except Exception:
+		pass
+	return default

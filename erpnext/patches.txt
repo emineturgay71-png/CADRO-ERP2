@@ -2,6 +2,9 @@
 erpnext.patches.v12_0.update_is_cancelled_field
 erpnext.patches.v11_0.rename_production_order_to_work_order
 erpnext.patches.v13_0.add_bin_unique_constraint
+execute:frappe.reload_doc("regional", "doctype", "tr_banka_formati_kolon", force=True) #CADRO: bank format column child
+execute:frappe.reload_doc("regional", "doctype", "tr_banka_formati", force=True) #CADRO: bank format
+execute:frappe.reload_doc("regional", "doctype", "tr_mutabakat_kurali", force=True) #CADRO: reconciliation rules
 erpnext.patches.v11_0.refactor_naming_series
 erpnext.patches.v11_0.refactor_autoname_naming
 erpnext.patches.v14_0.change_is_subcontracted_fieldtype
@@ -263,6 +266,7 @@ erpnext.patches.v15_0.unset_incorrect_additional_discount_percentage
 erpnext.patches.v16_0.convert_commission_rate_to_percent
 erpnext.patches.v16_0.convert_hide_currency_symbol_to_check
 erpnext.patches.v16_0.deduplicate_bank_account_balances
+execute:frappe.db.exists("DocType", "CADRO EDocument Log") and frappe.db.set_value("DocType", "CADRO EDocument Log", "custom", 0) #2026-11-24
 
 [post_model_sync]
 erpnext.patches.v15_0.rename_gross_purchase_amount_to_net_purchase_amount

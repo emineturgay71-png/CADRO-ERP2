@@ -1,0 +1,209 @@
+<!-- Sales Invoice VUK Turkish Print Format -->
+<!-- VUK 385 sayılı Vergi Usul Kanunu Genel Tebliği uyumlu fatura şablonu -->
+{%- from "templates/print_formats/standard_macros.html" import add_header -%}
+
+<div class="page-break" style="font-family: 'Inter', sans-serif; font-size: 12px;">
+    <div class="print-heading text-center" style="text-align: center;">
+        <h2 style="margin-bottom: 2px; font-size: 20px;">{{ _("FATURA") }}</h2>
+        {% if doc.is_return %}
+        <h2 style="color: #d00; margin-top: 0; font-size: 16px;">{{ _("İADE FATURASI") }}</h2>
+        {% endif %}
+    </div>
+
+    <hr style="border: 1px solid #000; margin: 5px 0;">
+
+    <!-- Header: Company + Invoice Info -->
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+        <tr>
+            <td style="width: 55%; vertical-align: top;">
+                <strong>{{ doc.company }}</strong><br>
+                {% set company_doc = frappe.get_doc("Company", doc.company) %}
+                {% if company_doc.tax_id %}
+                {{ _("VKN") }}: {{ company_doc.tax_id }}<br>
+                {% endif %}
+                {% if company_doc.company_registry %}
+                {{ _("Ticaret Sicil No") }}: {{ company_doc.company_registry }}<br>
+                {% endif %}
+                {% if company_doc.country == "Türkiye" %}
+                {{ _("Türkiye") }}
+                {% endif %}
+            </td>
+            <td style="width: 45%; vertical-align: top; text-align: right;">
+                <table style="width: 100%; border-collapse: collapse; float: right;">
+                    <tr>
+                        <td style="text-align: right; padding: 1px 0;"><strong>{{ _("Fatura No") }}:</strong></td>
+                        <td style="text-align: right; padding: 1px 0;">{{ doc.name }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: right; padding: 1px 0;"><strong>{{ _("Düzenleme Tarihi") }}:</strong></td>
+                        <td style="text-align: right; padding: 1px 0;">{{ frappe.utils.formatdate(doc.posting_date, "dd.MM.yyyy") }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: right; padding: 1px 0;"><strong>{{ _("Teslim Tarihi") }}:</strong></td>
+                        <td style="text-align: right; padding: 1px 0;">{{ frappe.utils.formatdate(doc.due_date or doc.posting_date, "dd.MM.yyyy") }}</td>
+                    </tr>
+                    {% if doc.po_no %}
+                    <tr>
+                        <td style="text-align: right; padding: 1px 0;"><strong>{{ _("Sipariş No") }}:</strong></td>
+                        <td style="text-align: right; padding: 1px 0;">{{ doc.po_no }}</td>
+                    </tr>
+                    {% endif %}
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <hr style="border: 0.5px solid #666; margin: 5px 0;">
+
+    <!-- Customer Section -->
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+        <tr>
+            <td style="width: 55%; vertical-align: top;">
+                <strong>{{ _("Müşteri") }}:</strong><br>
+                <strong>{{ doc.customer_name }}</strong><br>
+                {% set customer_doc = frappe.get_doc("Customer", doc.customer) %}
+                {% if customer_doc.tax_id %}
+                {{ _("VKN/TCKN") }}: {{ customer_doc.tax_id }}<br>
+                {% endif %}
+                {% if doc.customer_address %}
+                {% set addr = frappe.get_doc("Address", doc.customer_address) %}
+                {{ addr.address_line1 }}{% if addr.address_line2 %}, {{ addr.address_line2 }}{% endif %}<br>
+                {% if addr.city %}{{ addr.city }}{% endif %}{% if addr.pincode %} - {{ addr.pincode }}{% endif %}<br>
+                {% if addr.country %}{{ addr.country }}{% endif %}
+                {% endif %}
+            </td>
+            <td style="width: 45%; vertical-align: top; text-align: right;">
+                {% if doc.amended_from %}
+                <small style="color: #888;">{{ _("Düzeltilen Fatura") }}: {{ doc.amended_from }}</small>
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+
+    <!-- Items Table -->
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 5px;" class="table-bordered">
+        <thead>
+            <tr style="background-color: #f0f0f0; border: 1px solid #000;">
+                <th style="padding: 5px; border: 1px solid #000; width: 8%;">{{ _("Kod") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 32%;">{{ _("Açıklama") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 8%; text-align: center;">{{ _("Miktar") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 8%; text-align: center;">{{ _("Birim") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 14%; text-align: right;">{{ _("Birim Fiyat") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 14%; text-align: right;">{{ _("KDV %") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 16%; text-align: right;">{{ _("Tutar") }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in doc.items %}
+            <tr>
+                <td style="padding: 4px; border: 1px solid #ccc;">{{ item.item_code }}</td>
+                <td style="padding: 4px; border: 1px solid #ccc;">{{ item.description or item.item_name }}</td>
+                <td style="padding: 4px; border: 1px solid #ccc; text-align: center;">{{ "{:,.2f}".format(item.qty) }}</td>
+                <td style="padding: 4px; border: 1px solid #ccc; text-align: center;">{{ item.uom }}</td>
+                <td style="padding: 4px; border: 1px solid #ccc; text-align: right;">{{ "{:,.2f}".format(item.rate) }}</td>
+                <td style="padding: 4px; border: 1px solid #ccc; text-align: right;">%{{ "{:.0f}".format(item.get_formatted("tax_rate")|replace("%","")|float) if item.tax_rate else 0 }}</td>
+                <td style="padding: 4px; border: 1px solid #ccc; text-align: right;">{{ "{:,.2f}".format(item.amount) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- Totals -->
+    <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
+        <tr>
+            <td style="width: 60%; vertical-align: top;">
+                <!-- KDV Breakdown -->
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="background-color: #f0f0f0; border: 1px solid #000;">
+                            <th style="padding: 4px; border: 1px solid #000;">{{ _("KDV Oranı") }}</th>
+                            <th style="padding: 4px; border: 1px solid #000; text-align: right;">{{ _("Matrah") }}</th>
+                            <th style="padding: 4px; border: 1px solid #000; text-align: right;">{{ _("KDV Tutarı") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tax in doc.taxes %}
+                        {% if tax.tax_amount > 0 %}
+                        <tr>
+                            <td style="padding: 3px; border: 1px solid #ccc;">{{ tax.description or ("%" + "{:.0f}".format(tax.tax_rate)) }}</td>
+                            <td style="padding: 3px; border: 1px solid #ccc; text-align: right;">{{ "{:,.2f}".format(doc.net_total) }}</td>
+                            <td style="padding: 3px; border: 1px solid #ccc; text-align: right;">{{ "{:,.2f}".format(tax.tax_amount) }}</td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </td>
+            <td style="width: 40%; vertical-align: top; text-align: right;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr>
+                        <td style="padding: 4px; text-align: right;"><strong>{{ _("Ara Toplam") }}:</strong></td>
+                        <td style="padding: 4px; text-align: right; width: 120px;">{{ doc.get_formatted("net_total") }}</td>
+                    </tr>
+                    {% if doc.discount_amount %}
+                    <tr>
+                        <td style="padding: 4px; text-align: right;">{{ _("İskonto") }}:</td>
+                        <td style="padding: 4px; text-align: right;">{{ doc.get_formatted("discount_amount") }}</td>
+                    </tr>
+                    {% endif %}
+                    <tr>
+                        <td style="padding: 4px; text-align: right;"><strong>{{ _("Toplam KDV") }}:</strong></td>
+                        <td style="padding: 4px; text-align: right;">{{ doc.get_formatted("total_taxes_and_charges") }}</td>
+                    </tr>
+                    <tr style="border-top: 2px solid #000;">
+                        <td style="padding: 6px 4px; text-align: right; font-size: 14px;"><strong>{{ _("GENEL TOPLAM") }}:</strong></td>
+                        <td style="padding: 6px 4px; text-align: right; font-size: 14px;"><strong>{{ doc.get_formatted("grand_total") }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 2px 4px; text-align: right; font-style: italic; font-size: 11px;">
+                            {{ frappe.utils.money_in_words(doc.grand_total, doc.currency) }}
+                        </td>
+                        <td></td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Terms & Signature -->
+    <table style="width: 100%; border-collapse: collapse; margin-top: 30px;">
+        <tr>
+            <td style="width: 50%; vertical-align: top;">
+                {% if doc.terms %}
+                <strong>{{ _("Notlar") }}:</strong><br>
+                <small>{{ doc.terms }}</small>
+                {% endif %}
+            </td>
+            <td style="width: 50%; text-align: right; vertical-align: bottom;">
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="text-align: center; padding-top: 30px;">
+                            _________________________<br>
+                            <strong>{{ _("Düzenleyen") }}</strong><br>
+                            <small>{{ doc.company }}</small>
+                        </td>
+                        <td style="text-align: center; padding-top: 30px;">
+                            _________________________<br>
+                            <strong>{{ _("Teslim Alan") }}</strong><br>
+                            <small>{{ doc.customer_name }}</small>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Footer -->
+    <div style="text-align: center; margin-top: 20px; font-size: 10px; color: #888;">
+        <p>{{ _("Bu belge elektronik ortamda düzenlenmiştir. VUK 385 sayılı Genel Tebliğe uygundur.") }}</p>
+        <p>{{ _("Basım Tarihi") }}: {{ frappe.utils.format_datetime(frappe.utils.now_datetime(), "dd.MM.yyyy HH:mm") }}</p>
+    </div>
+</div>
+
+<style>
+@media print {
+    .page-break { page-break-after: always; }
+    body { font-family: 'Inter', 'DejaVu Sans', sans-serif; }
+}
+.table-bordered th, .table-bordered td { padding: 4px; }
+</style>

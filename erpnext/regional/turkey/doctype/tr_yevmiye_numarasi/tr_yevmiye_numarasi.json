@@ -1,0 +1,116 @@
+{
+ "actions": [],
+ "allow_import": 0,
+ "autoname": "prompt",
+ "creation": "2026-11-28 00:00:00.000000",
+ "custom": 1,
+ "description": "Her mali yıl için 1'den başlayıp sıralı giden Türk yevmiye numarası sayacı. Journal Entry on_submit'te artar, cancel'da eksilmez (Türk mevzuatı gereği numara atlanmaz).",
+ "doctype": "DocType",
+ "document_type": "Setup",
+ "engine": "InnoDB",
+ "field_order": [
+  "fiscal_year",
+  "company",
+  "column_break_1",
+  "current_number",
+  "prefix",
+  "section_break_info",
+  "last_updated",
+  "last_journal_entry"
+ ],
+ "fields": [
+  {
+   "fieldname": "fiscal_year",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Mali Yıl",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Şirket",
+   "options": "Company",
+   "reqd": 1,
+   "remember_last_selected_value": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Bu mali yılda verilmiş son yevmiye numarası",
+   "fieldname": "current_number",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Son Yevmiye No",
+   "non_negative": 1,
+   "read_only": 1
+  },
+  {
+   "default": "YVM-",
+   "description": "Numara ön eki (örn: YVM-2026-)",
+   "fieldname": "prefix",
+   "fieldtype": "Data",
+   "label": "Ön Ek"
+  },
+  {
+   "fieldname": "section_break_info",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "last_updated",
+   "fieldtype": "Datetime",
+   "label": "Son Güncelleme",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_journal_entry",
+   "fieldtype": "Link",
+   "label": "Son Yevmiye Fişi",
+   "options": "Journal Entry",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-28 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Accounts",
+ "name": "TR Yevmiye Numarasi",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager",
+   "share": 1
+  },
+  {
+   "read": 1,
+   "role": "Accounts User"
+  }
+ ],
+ "sort_field": "fiscal_year",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "fiscal_year",
+ "track_changes": 1
+}

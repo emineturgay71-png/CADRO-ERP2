@@ -1,0 +1,152 @@
+{
+ "actions": [],
+ "allow_import": 0,
+ "autoname": "field:kural_adi",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Otomatik banka mutabakatı için eşleştirme kuralları. Banka hareketlerindeki açıklamaları regex/anahtar kelime ile fatura, cari hesap veya ödeme fişlerine eşleştirir.",
+ "doctype": "DocType",
+ "document_type": "Setup",
+ "engine": "InnoDB",
+ "field_order": [
+  "kural_adi",
+  "aktif",
+  "oncelik",
+  "column_break_1",
+  "kural_tipi",
+  "hedef_doctype",
+  "bank_account",
+  "section_break_desen",
+  "aciklama_desen",
+  "tutar_tolerans",
+  "tarih_tolerans_gun",
+  "section_break_aksiyon",
+  "otomatik_eslestir",
+  "olusturulmadiysa_olustur"
+ ],
+ "fields": [
+  {
+   "fieldname": "kural_adi",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Kural Adı",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "aktif",
+   "fieldtype": "Check",
+   "label": "Aktif"
+  },
+  {
+   "default": "10",
+   "fieldname": "oncelik",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Öncelik",
+   "description": "Düşük sayı = yüksek öncelik. Birden çok kural eşleşirse önceliğe göre seçilir."
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "kural_tipi",
+   "fieldtype": "Select",
+   "default": "regex",
+   "in_list_view": 1,
+   "label": "Kural Tipi",
+   "options": "regex\nkeyword\niban\namount_exact",
+   "reqd": 1
+  },
+  {
+   "fieldname": "hedef_doctype",
+   "fieldtype": "Select",
+   "label": "Hedef Belge Türü",
+   "options": "\nSales Invoice\nPurchase Invoice\nPayment Entry\nJournal Entry\nCustomer\nSupplier",
+   "description": "Bu işlem hangi belge türüyle eşleştirilmeye çalışılsın"
+  },
+  {
+   "fieldname": "bank_account",
+   "fieldtype": "Link",
+   "label": "Banka Hesabı",
+   "options": "Bank Account",
+   "description": "Boş bırakılırsa tüm hesaplar için geçerlidir"
+  },
+  {
+   "fieldname": "section_break_desen",
+   "fieldtype": "Section Break",
+   "label": "Eşleştirme Deseni"
+  },
+  {
+   "fieldname": "aciklama_desen",
+   "fieldtype": "Small Text",
+   "label": "Açıklama Deseni",
+   "description": "Regex: 'FAT-(\\d{4})-(\\d+)' | Keyword: 'HAVALE,EFT,TAHSİLAT' | IBAN: boş bırakılır"
+  },
+  {
+   "default": "10",
+   "fieldname": "tutar_tolerans",
+   "fieldtype": "Currency",
+   "label": "Tutar Toleransı (TL)",
+   "description": "Bu tutar kadar farka izin ver"
+  },
+  {
+   "default": "3",
+   "fieldname": "tarih_tolerans_gun",
+   "fieldtype": "Int",
+   "label": "Tarih Toleransı (Gün)",
+   "description": "Banka tarihi ile belge tarihi arasında kaç gün farka izin verilsin"
+  },
+  {
+   "fieldname": "section_break_aksiyon",
+   "fieldtype": "Section Break",
+   "label": "Aksiyon"
+  },
+  {
+   "default": "0",
+   "fieldname": "otomatik_eslestir",
+   "fieldtype": "Check",
+   "label": "Otomatik Eşleştir"
+  },
+  {
+   "default": "0",
+   "fieldname": "olusturulmadiysa_olustur",
+   "fieldtype": "Check",
+   "label": "Bulunamazsa Oluştur",
+   "description": "Eşleşen belge yoksa otomatik oluşturulsun mu? (örn: banka masrafı için Journal Entry)"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Mutabakat Kurali",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Muhasebe Uzmanı"
+  }
+ ],
+ "quick_entry": 1,
+ "search_fields": "kural_adi,kural_tipi",
+ "sort_field": "oncelik",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "kural_adi",
+ "track_changes": 1
+}

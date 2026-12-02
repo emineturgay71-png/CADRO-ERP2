@@ -1,0 +1,139 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "format:IZIN-{personel}-{#####}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Personel izin takibi. Yıllık izin, mazeret izni, hastalık izni tiplerini destekler.",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "personel",
+  "izin_tipi",
+  "durum",
+  "column_break_1",
+  "baslangic_tarihi",
+  "bitis_tarihi",
+  "izin_gun_sayisi",
+  "section_break_1",
+  "aciklama",
+  "yonetici_onayi",
+  "onay_tarihi",
+  "column_break_2",
+  "hak_edilen_izin",
+  "kullanilan_izin",
+  "kalan_izin"
+ ],
+ "fields": [
+  {
+   "fieldname": "personel",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Personel",
+   "options": "TR Personel",
+   "reqd": 1
+  },
+  {
+   "default": "Yillik Izin",
+   "fieldname": "izin_tipi",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "İzin Tipi",
+   "options": "Yillik Izin\nMazeret Izni\nHastalik Izni\nUcretsiz Izin\nEvlilik Izni\nDogum Izni\nOlum Izni\nIdari Izin",
+   "reqd": 1
+  },
+  {
+   "default": "Taslak",
+   "fieldname": "durum",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Durum",
+   "options": "Taslak\nOnaylandı\nReddedildi\nKullanıldı\nİptal"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "baslangic_tarihi",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Başlangıç Tarihi",
+   "reqd": 1
+  },
+  {
+   "fieldname": "bitis_tarihi",
+   "fieldtype": "Date",
+   "label": "Bitiş Tarihi",
+   "reqd": 1
+  },
+  {
+   "fieldname": "izin_gun_sayisi",
+   "fieldtype": "Int",
+   "label": "İzin Gün Sayısı",
+   "reqd": 1,
+   "description": "Otomatik hesaplanır"
+  },
+  {
+   "fieldname": "section_break_1",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "aciklama",
+   "fieldtype": "Small Text",
+   "label": "Açıklama"
+  },
+  {
+   "fieldname": "yonetici_onayi",
+   "fieldtype": "Data",
+   "label": "Yönetici Onayı"
+  },
+  {
+   "fieldname": "onay_tarihi",
+   "fieldtype": "Date",
+   "label": "Onay Tarihi"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hak_edilen_izin",
+   "fieldtype": "Int",
+   "label": "Hak Edilen İzin",
+   "read_only": 1
+  },
+  {
+   "fieldname": "kullanilan_izin",
+   "fieldtype": "Int",
+   "label": "Kullanılan İzin",
+   "read_only": 1
+  },
+  {
+   "fieldname": "kalan_izin",
+   "fieldtype": "Int",
+   "label": "Kalan İzin",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Izin",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "read": 1, "role": "Muhasebe Uzmanı", "write": 1},
+  {"read": 1, "role": "Mali Müşavir"}
+ ],
+ "quick_entry": 1,
+ "search_fields": "personel, izin_tipi",
+ "sort_field": "baslangic_tarihi",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "personel",
+ "track_changes": 1
+}

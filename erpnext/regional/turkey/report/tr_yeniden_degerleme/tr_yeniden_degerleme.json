@@ -1,0 +1,8 @@
+{"add_total_row":0,"creation":"2026-11-28","disabled":0,"doc_type":"GL Entry","doctype":"Report",
+"filters":[
+ {"default":"Today","fieldname":"to_date","fieldtype":"Date","label":"Değerleme Tarihi","reqd":1},
+ {"fieldname":"company","fieldtype":"Link","label":"Şirket","options":"Company","reqd":1},
+ {"default":"1.50","fieldname":"uye_orani","fieldtype":"Float","label":"ÜFE Endeks Oranı"}
+],"is_standard":"No","module":"Regional","name":"TR Yeniden Degerleme VUK","owner":"Administrator",
+"ref_doctype":"Asset","report_name":"TR Yeniden Degerleme VUK","report_type":"Script Report",
+"roles":[{"role":"System Manager"},{"role":"Accounts Manager"},{"role":"Accounts User"}],"timeout":0}

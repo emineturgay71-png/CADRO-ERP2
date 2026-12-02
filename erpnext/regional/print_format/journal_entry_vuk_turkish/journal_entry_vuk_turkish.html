@@ -1,0 +1,121 @@
+<!-- Yevmiye Fişi VUK Turkish Print Format -->
+<!-- TTK 66. madde ve VUK 183. madde uyumlu yevmiye fişi şablonu -->
+
+<div class="page-break" style="font-family: 'Inter', sans-serif; font-size: 12px;">
+    <div class="print-heading text-center" style="text-align: center;">
+        <h2 style="margin-bottom: 2px; font-size: 18px;">{{ _("YEVMIYE FİŞİ") }}</h2>
+    </div>
+
+    <hr style="border: 1px solid #000; margin: 5px 0;">
+
+    <!-- Header Info -->
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+        <tr>
+            <td style="width: 50%; vertical-align: top;">
+                <strong>{{ doc.company }}</strong><br>
+                {% if doc.yevmiye_numarasi %}
+                <strong>{{ _("Yevmiye No") }}:</strong> {{ doc.yevmiye_numarasi }}<br>
+                {% endif %}
+            </td>
+            <td style="width: 50%; vertical-align: top; text-align: right;">
+                <table style="width: 100%; border-collapse: collapse; float: right;">
+                    <tr>
+                        <td style="text-align: right; padding: 1px 0;"><strong>{{ _("Fiş No") }}:</strong></td>
+                        <td style="text-align: right; padding: 1px 0;">{{ doc.name }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: right; padding: 1px 0;"><strong>{{ _("Tarih") }}:</strong></td>
+                        <td style="text-align: right; padding: 1px 0;">{{ frappe.utils.formatdate(doc.posting_date, "dd.MM.yyyy") }}</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align: right; padding: 1px 0;"><strong>{{ _("Fiş Türü") }}:</strong></td>
+                        <td style="text-align: right; padding: 1px 0;">{{ doc.voucher_type or _("Yevmiye Fişi") }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <hr style="border: 0.5px solid #666; margin: 5px 0;">
+
+    <!-- Accounts Table -->
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 5px;" class="table-bordered">
+        <thead>
+            <tr style="background-color: #f0f0f0; border: 1px solid #000;">
+                <th style="padding: 5px; border: 1px solid #000; width: 12%;">{{ _("Hesap Kodu") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 33%;">{{ _("Hesap Adı") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 30%;">{{ _("Açıklama") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 12%; text-align: right;">{{ _("Borç") }}</th>
+                <th style="padding: 5px; border: 1px solid #000; width: 12%; text-align: right;">{{ _("Alacak") }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in doc.accounts %}
+            <tr>
+                <td style="padding: 4px; border: 1px solid #ccc;">{{ row.account }}</td>
+                <td style="padding: 4px; border: 1px solid #ccc;">
+                    {% set acc = frappe.get_doc("Account", row.account) %}
+                    {{ acc.account_name }}
+                    {% if acc.account_number %}
+                    <br><small style="color: #888;">{{ acc.account_number }}</small>
+                    {% endif %}
+                </td>
+                <td style="padding: 4px; border: 1px solid #ccc;">
+                    {{ row.user_remark or row.reference_name or "" }}
+                    {% if row.party %}
+                    <br><small>{{ row.party_type }}: {{ row.party }}</small>
+                    {% endif %}
+                </td>
+                <td style="padding: 4px; border: 1px solid #ccc; text-align: right;">{{ "{:,.2f}".format(row.debit) if row.debit > 0 else "" }}</td>
+                <td style="padding: 4px; border: 1px solid #ccc; text-align: right;">{{ "{:,.2f}".format(row.credit) if row.credit > 0 else "" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr style="border: 1px solid #000; font-weight: bold; background-color: #fafafa;">
+                <td colspan="3" style="padding: 5px; text-align: right;">{{ _("TOPLAM") }}:</td>
+                <td style="padding: 5px; text-align: right;">{{ "{:,.2f}".format(doc.total_debit) }}</td>
+                <td style="padding: 5px; text-align: right;">{{ "{:,.2f}".format(doc.total_credit) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <!-- User Remark -->
+    {% if doc.user_remark %}
+    <div style="margin: 10px 0; padding: 8px; border: 1px solid #eee; background: #f9f9f9;">
+        <strong>{{ _("Açıklama") }}:</strong> {{ doc.user_remark }}
+    </div>
+    {% endif %}
+
+    <!-- Signature Lines -->
+    <table style="width: 100%; border-collapse: collapse; margin-top: 40px;">
+        <tr>
+            <td style="text-align: center; width: 33%; padding-top: 20px;">
+                _________________________<br>
+                <strong>{{ _("Düzenleyen") }}</strong>
+            </td>
+            <td style="text-align: center; width: 33%; padding-top: 20px;">
+                _________________________<br>
+                <strong>{{ _("Kontrol Eden") }}</strong>
+            </td>
+            <td style="text-align: center; width: 33%; padding-top: 20px;">
+                _________________________<br>
+                <strong>{{ _("Onaylayan") }}</strong>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Footer -->
+    <div style="text-align: center; margin-top: 20px; font-size: 10px; color: #888;">
+        <p>{{ _("Bu belge TTK 66. madde ve VUK 183. maddeye uygun olarak elektronik ortamda düzenlenmiştir.") }}</p>
+        <p>{{ _("Basım Tarihi") }}: {{ frappe.utils.format_datetime(frappe.utils.now_datetime(), "dd.MM.yyyy HH:mm") }}</p>
+    </div>
+</div>
+
+<style>
+@media print {
+    .page-break { page-break-after: always; }
+    body { font-family: 'Inter', 'DejaVu Sans', sans-serif; }
+}
+.table-bordered th, .table-bordered td { padding: 4px; }
+</style>

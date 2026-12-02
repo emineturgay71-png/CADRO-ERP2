@@ -1,0 +1,123 @@
+{
+ "actions": [],
+ "allow_import": 0,
+ "autoname": "format:BILDIRIM-{#####}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Akıllı bildirim sistemi. Vergi son tarihi, vadesi geçen alacaklar, stok kritik seviye, onay bekleyen belgeler için otomatik bildirim üretir.",
+ "doctype": "DocType",
+ "document_type": "System",
+ "engine": "InnoDB",
+ "field_order": [
+  "bildirim_tipi",
+  "oncelik",
+  "okundu_mu",
+  "column_break_1",
+  "baslik",
+  "mesaj",
+  "belge_turu",
+  "belge_adi",
+  "column_break_2",
+  "alici",
+  "olusturma_tarihi",
+  "okunma_tarihi"
+ ],
+ "fields": [
+  {
+   "fieldname": "bildirim_tipi",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Bildirim Tipi",
+   "options": "Vergi Son Tarih\nVadesi Gecmis Alacak\nStok Kritik Seviye\nOnay Bekleyen Belge\nBanka Mutabakat\nGenel Uyari\nSistem Bilgisi",
+   "reqd": 1
+  },
+  {
+   "default": "Orta",
+   "fieldname": "oncelik",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Öncelik",
+   "options": "Dusuk\nOrta\nYuksek\nAcil",
+   "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "okundu_mu",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Okundu"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "baslik",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Başlık",
+   "reqd": 1
+  },
+  {
+   "fieldname": "mesaj",
+   "fieldtype": "Small Text",
+   "label": "Mesaj",
+   "reqd": 1
+  },
+  {
+   "fieldname": "belge_turu",
+   "fieldtype": "Link",
+   "label": "Belge Türü",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "belge_adi",
+   "fieldtype": "Dynamic Link",
+   "label": "Belge Adı",
+   "options": "belge_turu"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "alici",
+   "fieldtype": "Link",
+   "label": "Alıcı",
+   "options": "User"
+  },
+  {
+   "default": "Now",
+   "fieldname": "olusturma_tarihi",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Oluşturma Tarihi",
+   "read_only": 1
+  },
+  {
+   "fieldname": "okunma_tarihi",
+   "fieldtype": "Datetime",
+   "label": "Okunma Tarihi",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Bildirim",
+ "owner": "Administrator",
+ "permissions": [
+  {"read": 1, "role": "System Manager"},
+  {"read": 1, "role": "Muhasebe Uzmanı"},
+  {"read": 1, "role": "Mali Müşavir"}
+ ],
+ "quick_entry": 0,
+ "search_fields": "baslik, bildirim_tipi",
+ "sort_field": "olusturma_tarihi",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "baslik",
+ "track_changes": 0
+}

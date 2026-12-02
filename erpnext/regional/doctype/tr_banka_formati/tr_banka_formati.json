@@ -1,0 +1,120 @@
+{
+ "actions": [],
+ "allow_import": 0,
+ "autoname": "field:banka_adi",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Türk bankalarının hesap hareketi (CSV/XLSX) format tanımları. Banka ekstresi içe aktarırken otomatik kolon eşleme için kullanılır.",
+ "doctype": "DocType",
+ "document_type": "Setup",
+ "engine": "InnoDB",
+ "field_order": [
+  "banka_adi",
+  "aktif",
+  "column_break_1",
+  "dosya_tipi",
+  "ayrac",
+  "baslangic_satiri",
+  "section_break_kolonlar",
+  "kolon_esleme",
+  "section_break_ornek",
+  "ornek_icerik"
+ ],
+ "fields": [
+  {
+   "fieldname": "banka_adi",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Banka Adı",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "aktif",
+   "fieldtype": "Check",
+   "label": "Aktif"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "CSV",
+   "fieldname": "dosya_tipi",
+   "fieldtype": "Select",
+   "label": "Dosya Tipi",
+   "options": "CSV\nXLSX\nXLS",
+   "reqd": 1
+  },
+  {
+   "default": ";",
+   "fieldname": "ayrac",
+   "fieldtype": "Select",
+   "label": "Ayraç",
+   "options": ";\n,\n\\t\n|",
+   "description": "CSV dosyasında kullanılan sütun ayracı"
+  },
+  {
+   "default": "1",
+   "fieldname": "baslangic_satiri",
+   "fieldtype": "Int",
+   "label": "Başlangıç Satırı",
+   "description": "Verinin başladığı satır numarası (başlık satırı hariç)"
+  },
+  {
+   "fieldname": "section_break_kolonlar",
+   "fieldtype": "Section Break",
+   "label": "Kolon Eşleme"
+  },
+  {
+   "fieldname": "kolon_esleme",
+   "fieldtype": "Table",
+   "label": "Kolon Eşleme",
+   "options": "TR Banka Formati Kolon",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_break_ornek",
+   "fieldtype": "Section Break",
+   "label": "Örnek Format"
+  },
+  {
+   "fieldname": "ornek_icerik",
+   "fieldtype": "Long Text",
+   "label": "Örnek İçerik",
+   "description": "Bu bankanın hesap hareketi dosyasından örnek ilk 3-5 satır"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Banka Formati",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Muhasebe Uzmanı"
+  }
+ ],
+ "quick_entry": 1,
+ "search_fields": "banka_adi",
+ "sort_field": "banka_adi",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "banka_adi",
+ "track_changes": 1
+}

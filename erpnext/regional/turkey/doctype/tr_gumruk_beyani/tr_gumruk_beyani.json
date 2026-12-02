@@ -1,0 +1,171 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "format:GUMRUK-{YYYY}-{#####}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Gümrük beyannamesi ve dış ticaret evrak takibi. İthalat/ihracat gümrük beyannamesi numarası, navlun, sigorta, ardiye maliyet dağıtımı.",
+ "doctype": "DocType",
+ "document_type": "Transaction",
+ "engine": "InnoDB",
+ "field_order": [
+  "beyanname_no",
+  "beyanname_tarihi",
+  "islem_tipi",
+  "column_break_1",
+  "gumruk_kapisi",
+  "gumruk_mudurlugu",
+  "ulke",
+  "section_break_maliyet",
+  "mal_bedeli",
+  "navlun",
+  "sigorta",
+  "ardiye",
+  "column_break_2",
+  "diger_masraflar",
+  "toplam_maliyet",
+  "kdv_tutari",
+  "genel_toplam",
+  "section_break_baglanti",
+  "purchase_invoice",
+  "sales_invoice",
+  "aciklama"
+ ],
+ "fields": [
+  {
+   "fieldname": "beyanname_no",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Beyanname No",
+   "reqd": 1
+  },
+  {
+   "fieldname": "beyanname_tarihi",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Beyanname Tarihi",
+   "reqd": 1
+  },
+  {
+   "fieldname": "islem_tipi",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "İşlem Tipi",
+   "options": "Ithalat\nIhracat\nTransit\nAntrepo",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gumruk_kapisi",
+   "fieldtype": "Data",
+   "label": "Gümrük Kapısı"
+  },
+  {
+   "fieldname": "gumruk_mudurlugu",
+   "fieldtype": "Data",
+   "label": "Gümrük Müdürlüğü"
+  },
+  {
+   "fieldname": "ulke",
+   "fieldtype": "Link",
+   "label": "Ülke",
+   "options": "Country"
+  },
+  {
+   "fieldname": "section_break_maliyet",
+   "fieldtype": "Section Break",
+   "label": "Maliyet Kalemleri"
+  },
+  {
+   "fieldname": "mal_bedeli",
+   "fieldtype": "Currency",
+   "label": "Mal Bedeli (FOB)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "navlun",
+   "fieldtype": "Currency",
+   "label": "Navlun"
+  },
+  {
+   "fieldname": "sigorta",
+   "fieldtype": "Currency",
+   "label": "Sigorta"
+  },
+  {
+   "fieldname": "ardiye",
+   "fieldtype": "Currency",
+   "label": "Ardiye"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "diger_masraflar",
+   "fieldtype": "Currency",
+   "label": "Diğer Masraflar"
+  },
+  {
+   "fieldname": "toplam_maliyet",
+   "fieldtype": "Currency",
+   "label": "Toplam CIF Maliyet",
+   "read_only": 1
+  },
+  {
+   "fieldname": "kdv_tutari",
+   "fieldtype": "Currency",
+   "label": "Gümrükte Ödenen KDV"
+  },
+  {
+   "fieldname": "genel_toplam",
+   "fieldtype": "Currency",
+   "label": "Genel Toplam",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_baglanti",
+   "fieldtype": "Section Break",
+   "label": "ERPNext Bağlantısı"
+  },
+  {
+   "fieldname": "purchase_invoice",
+   "fieldtype": "Link",
+   "label": "Alış Faturası",
+   "options": "Purchase Invoice"
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "label": "Satış Faturası",
+   "options": "Sales Invoice"
+  },
+  {
+   "fieldname": "aciklama",
+   "fieldtype": "Small Text",
+   "label": "Açıklama"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Gumruk Beyani",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "read": 1, "role": "Muhasebe Uzmanı", "write": 1},
+  {"read": 1, "role": "Mali Müşavir"}
+ ],
+ "quick_entry": 1,
+ "search_fields": "beyanname_no, islem_tipi",
+ "sort_field": "beyanname_tarihi",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "beyanname_no",
+ "track_changes": 1
+}

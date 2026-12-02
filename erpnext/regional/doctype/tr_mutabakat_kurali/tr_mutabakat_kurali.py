@@ -1,0 +1,321 @@
+# Copyright (c) 2026, CADRO Teknoloji and Contributors
+# License: GNU General Public License v3. See license.txt
+"""TR Mutabakat Kurali Doctype.
+
+Otomatik banka mutabakati icin eslestirme kurallari.
+Regex, anahtar kelime, IBAN veya tam tutar eslestirme destekler.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING
+
+import frappe
+from frappe.model.document import Document
+from frappe import _
+from frappe.utils import flt, add_days, getdate
+
+if TYPE_CHECKING:
+	from frappe.types import DF
+
+
+class TRMutabakatKurali(Document):
+	"""Banka mutabakat kurali."""
+
+	# begin: auto-generated types
+	aciklama_desen: DF.SmallText
+	aktif: DF.Check
+	bank_account: DF.Link | None
+	hedef_doctype: DF.Literal[
+		"", "Sales Invoice", "Purchase Invoice", "Payment Entry",
+		"Journal Entry", "Customer", "Supplier"
+	]
+	kural_adi: DF.Data
+	kural_tipi: DF.Literal["regex", "keyword", "iban", "amount_exact"]
+	olusturulmadiysa_olustur: DF.Check
+	oncelik: DF.Int
+	otomatik_eslestir: DF.Check
+	tarih_tolerans_gun: DF.Int
+	tutar_tolerans: DF.Float
+	# end: auto-generated types
+
+	def validate(self):
+		"""Kural deseni dogrulama."""
+		if self.kural_tipi == "regex":
+			try:
+				re.compile(self.aciklama_desen)
+			except re.error as e:
+				frappe.throw(_("Geçersiz regex deseni: {0}").format(str(e)))
+		if self.kural_tipi == "iban":
+			self.aciklama_desen = ""  # IBAN için desen gerekmez
+
+	def match(self, bank_transaction: dict) -> dict | None:
+		"""Banka işlemini bu kuralla eşleştirmeye çalış.
+
+		Args:
+			bank_transaction: {
+				"description": str,
+				"amount": float,
+				"date": str,
+				"deposit": float,
+				"withdrawal": float,
+				"iban": str | None,
+				"bank_party_name": str | None,
+			}
+
+		Returns:
+			Eşleşen belge bilgisi dict veya None
+		"""
+		aciklama = bank_transaction.get("description", "")
+		if not aciklama:
+			return None
+
+		if self.kural_tipi == "regex":
+			return self._match_regex(bank_transaction, aciklama)
+		elif self.kural_tipi == "keyword":
+			return self._match_keyword(bank_transaction, aciklama)
+		elif self.kural_tipi == "iban":
+			return self._match_iban(bank_transaction)
+		elif self.kural_tipi == "amount_exact":
+			return self._match_amount_exact(bank_transaction)
+
+		return None
+
+	def _match_regex(self, bt: dict, aciklama: str) -> dict | None:
+		"""Regex ile belge numarası çıkar."""
+		pattern = re.compile(self.aciklama_desen)
+		match = pattern.search(aciklama)
+		if not match:
+			return None
+
+		match_dict = match.groupdict()
+		name = match_dict.get("name", match.group(1) if match.groups() else None)
+		if not name:
+			return None
+
+		return self._find_document(name, bt)
+
+	def _match_keyword(self, bt: dict, aciklama: str) -> dict | None:
+		"""Anahtar kelime ile eşleştir."""
+		keywords = [k.strip().upper() for k in self.aciklama_desen.split(",") if k.strip()]
+		aciklama_upper = aciklama.upper()
+
+		for kw in keywords:
+			if kw in aciklama_upper:
+				if self.hedef_doctype:
+					return self._find_by_party_amount(bt)
+				return {"matched_keyword": kw, "description": aciklama}
+
+		return None
+
+	def _match_iban(self, bt: dict) -> dict | None:
+		"""IBAN ile karşı tarafı bul."""
+		iban = bt.get("iban", "")
+		if not iban:
+			return None
+
+		# Bank Account'tan IBAN'a göre karşı taraf bul
+		bank_account = frappe.db.get_value(
+			"Bank Account", {"iban": iban}, ["party_type", "party"]
+		)
+		if bank_account and bank_account[0]:
+			return {
+				"party_type": bank_account[0],
+				"party": bank_account[1],
+				"match_type": "iban",
+			}
+		return None
+
+	def _match_amount_exact(self, bt: dict) -> dict | None:
+		"""Tam tutar eşleştirme."""
+		amount = flt(bt.get("deposit", 0) or -flt(bt.get("withdrawal", 0)))
+		if not amount:
+			return None
+
+		return self._find_by_party_amount(bt)
+
+	def _find_document(self, name: str, bt: dict) -> dict | None:
+		"""Belirtilen belgeyi bul ve tutar/tarih kontrolü yap."""
+		if not self.hedef_doctype:
+			return {"matched_name": name}
+
+		doc = frappe.db.get_value(
+			self.hedef_doctype,
+			name,
+			["name", "grand_total", "posting_date", "docstatus"],
+			as_dict=True,
+		)
+		if not doc or doc.docstatus != 1:
+			return None
+
+		# Tutar kontrolü
+		amount = flt(bt.get("deposit", 0) or -flt(bt.get("withdrawal", 0)))
+		if self.tutar_tolerans > 0:
+			if abs(flt(doc.grand_total) - abs(amount)) > self.tutar_tolerans:
+				return None
+		elif abs(flt(doc.grand_total) - abs(amount)) > 0.01:
+			return None
+
+		# Tarih kontrolü
+		if self.tarih_tolerans_gun > 0 and bt.get("date"):
+			doc_date = getdate(doc.posting_date)
+			bt_date = getdate(bt["date"])
+			if abs((doc_date - bt_date).days) > self.tarih_tolerans_gun:
+				return None
+
+		return {
+			"doctype": self.hedef_doctype,
+			"name": doc.name,
+			"grand_total": doc.grand_total,
+			"match_type": "regex",
+		}
+
+	def _find_by_party_amount(self, bt: dict) -> dict | None:
+		"""Tutar ve tarihe göre belge ara."""
+		if not self.hedef_doctype:
+			return {"match_type": "keyword"}
+
+		amount = flt(bt.get("deposit", 0) or -flt(bt.get("withdrawal", 0)))
+		if not amount:
+			return None
+
+		filters = {
+			"docstatus": 1,
+			"grand_total": ["between", [abs(amount) - self.tutar_tolerans, abs(amount) + self.tutar_tolerans]],
+		}
+
+		if self.tarih_tolerans_gun > 0 and bt.get("date"):
+			bt_date = getdate(bt["date"])
+			filters["posting_date"] = [
+				"between",
+				[add_days(bt_date, -self.tarih_tolerans_gun).isoformat(),
+				 add_days(bt_date, self.tarih_tolerans_gun).isoformat()],
+			]
+
+		docs = frappe.db.get_all(
+			self.hedef_doctype,
+			filters=filters,
+			fields=["name", "grand_total", "posting_date"],
+			limit=5,
+		)
+
+		if len(docs) == 1:
+			return {
+				"doctype": self.hedef_doctype,
+				"name": docs[0].name,
+				"grand_total": docs[0].grand_total,
+				"match_type": "keyword_amount",
+			}
+
+		return None
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def apply_matching_rules(docname: str) -> dict:
+	"""Bank Transaction'a tüm aktif kuralları uygula.
+
+	Args:
+		docname: Bank Transaction doküman adı
+
+	Returns:
+		Eşleşme sonuçları dict
+	"""
+	bt = frappe.get_doc("Bank Transaction", docname)
+
+	transaction = {
+		"description": bt.description or "",
+		"amount": flt(bt.deposit or -flt(bt.withdrawal)),
+		"date": str(bt.date),
+		"deposit": flt(bt.deposit),
+		"withdrawal": flt(bt.withdrawal),
+		"iban": bt.bank_party_iban or "",
+		"bank_party_name": bt.bank_party_name or "",
+	}
+
+	rules = frappe.db.get_all(
+		"TR Mutabakat Kurali",
+		filters={"aktif": 1},
+		fields=["name", "kural_tipi", "oncelik"],
+		order_by="oncelik ASC",
+	)
+
+	for rule_info in rules:
+		rule = frappe.get_doc("TR Mutabakat Kurali", rule_info.name)
+		result = rule.match(transaction)
+		if result:
+			return {
+				"rule": rule.kural_adi,
+				"rule_type": rule.kural_tipi,
+				"match": result,
+			}
+
+	return {"rule": None, "match": None}
+
+
+@frappe.whitelist()
+def install_default_rules() -> int:
+	"""Varsayılan mutabakat kurallarını yükle."""
+	defaults = [
+		{
+			"kural_adi": "Fatura No Regex",
+			"kural_tipi": "regex",
+			"aciklama_desen": r"(FAT|ALIS-FAT|ALIS-IADE|FAT-IADE)-(\d{4})-(\d+)",
+			"hedef_doctype": "Sales Invoice",
+			"tutar_tolerans": 10,
+			"tarih_tolerans_gun": 7,
+			"oncelik": 10,
+			"otomatik_eslestir": 0,
+		},
+		{
+			"kural_adi": "EFT Havale Gelen",
+			"kural_tipi": "keyword",
+			"aciklama_desen": "EFT,HAVALE,GELEN,TAHSİLAT",
+			"hedef_doctype": "Payment Entry",
+			"tutar_tolerans": 5,
+			"tarih_tolerans_gun": 3,
+			"oncelik": 20,
+			"otomatik_eslestir": 0,
+		},
+		{
+			"kural_adi": "EFT Havale Giden",
+			"kural_tipi": "keyword",
+			"aciklama_desen": "GİDEN,ÖDEME,GÖNDERİLEN",
+			"hedef_doctype": "Payment Entry",
+			"tutar_tolerans": 5,
+			"tarih_tolerans_gun": 3,
+			"oncelik": 30,
+			"otomatik_eslestir": 0,
+		},
+		{
+			"kural_adi": "IBAN Esleme",
+			"kural_tipi": "iban",
+			"aciklama_desen": "",
+			"tutar_tolerans": 10,
+			"tarih_tolerans_gun": 5,
+			"oncelik": 50,
+			"otomatik_eslestir": 0,
+		},
+		{
+			"kural_adi": "Banka Masrafi",
+			"kural_tipi": "keyword",
+			"aciklama_desen": "MASRAF,KOMİSYON,ÜCRET,BSMV,KKDF",
+			"hedef_doctype": "Journal Entry",
+			"tutar_tolerans": 1,
+			"tarih_tolerans_gun": 2,
+			"oncelik": 100,
+			"otomatik_eslestir": 1,
+			"olusturulmadiysa_olustur": 1,
+		},
+	]
+
+	count = 0
+	for entry in defaults:
+		if not frappe.db.exists("TR Mutabakat Kurali", entry["kural_adi"]):
+			doc = frappe.get_doc({"doctype": "TR Mutabakat Kurali", **entry})
+			doc.insert(ignore_permissions=True)
+			frappe.db.commit()
+			count += 1
+
+	return count

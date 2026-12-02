@@ -1,0 +1,11 @@
+{"add_total_row":0,"disabled":0,"doc_type":"GL Entry","doctype":"Report",
+"filters":[
+ {"default":"This Month","fieldname":"from_date","fieldtype":"Date","label":"Baslangic Tarihi","reqd":1},
+ {"default":"Today","fieldname":"to_date","fieldtype":"Date","label":"Bitis Tarihi","reqd":1},
+ {"fieldname":"company","fieldtype":"Link","label":"Sirket","options":"Company","reqd":1},
+ {"default":"25.0","fieldname":"vergi_orani","fieldtype":"Float","label":"Kurumlar Vergisi Orani (%)"},
+ {"default":"55.0","fieldname":"indirim_orani","fieldtype":"Float","label":"Indirim Orani (%)"},
+ {"default":"0","fieldname":"yatirim_tutari","fieldtype":"Currency","label":"Yatirim Tutari"},
+ {"default":"30.0","fieldname":"katki_orani","fieldtype":"Float","label":"Katki Orani (%)"}
+],"is_standard":"No","module":"Regional","name":"TR Indirimli KV","owner":"Administrator","ref_doctype":"GL Entry","report_name":"TR Indirimli KV","report_type":"Script Report",
+"roles":[{"role":"System Manager"},{"role":"Accounts Manager"},{"role":"Accounts User"}]}

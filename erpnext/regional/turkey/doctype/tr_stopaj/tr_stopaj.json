@@ -1,0 +1,193 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "format:STOPAJ-{YYYY}-{#####}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Türk stopaj (vergi kesintisi) takibi. Kira, serbest meslek, gider pusulası, temettü stopajlarını kaydeder ve muhtasar beyannameye esas oluşturur.",
+ "doctype": "DocType",
+ "document_type": "Transaction",
+ "engine": "InnoDB",
+ "field_order": [
+  "stopaj_tarihi",
+  "stopaj_turu",
+  "belge_no",
+  "column_break_1",
+  "odeme_tutari",
+  "stopaj_orani",
+  "stopaj_tutari",
+  "net_odeme",
+  "section_break_taraflar",
+  "alici_adi",
+  "alici_vergi_no",
+  "alici_tipi",
+  "column_break_2",
+  "vergi_dairesi",
+  "donem",
+  "muhtasar_donemi",
+  "section_break_muhasebe",
+  "gider_hesabi",
+  "stopaj_hesabi",
+  "journal_entry",
+  "column_break_3",
+  "aciklama",
+  "durum"
+ ],
+ "fields": [
+  {
+   "fieldname": "stopaj_tarihi",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Stopaj Tarihi",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stopaj_turu",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Stopaj Türü",
+   "options": "Kira Stopajı\nSerbest Meslek Stopajı\nGider Pusulası Stopajı\nTemettü Stopajı\nFaiz Stopajı\nTelif Stopajı\nDiğer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "belge_no",
+   "fieldtype": "Data",
+   "label": "Belge No"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "odeme_tutari",
+   "fieldtype": "Currency",
+   "label": "Ödeme Tutarı (Brüt)",
+   "reqd": 1
+  },
+  {
+   "default": "20",
+   "fieldname": "stopaj_orani",
+   "fieldtype": "Percent",
+   "label": "Stopaj Oranı %",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stopaj_tutari",
+   "fieldtype": "Currency",
+   "label": "Stopaj Tutarı",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_odeme",
+   "fieldtype": "Currency",
+   "label": "Net Ödeme",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_taraflar",
+   "fieldtype": "Section Break",
+   "label": "Alıcı Bilgileri"
+  },
+  {
+   "fieldname": "alici_adi",
+   "fieldtype": "Data",
+   "label": "Alıcı Adı Soyadı/Unvanı",
+   "reqd": 1
+  },
+  {
+   "fieldname": "alici_vergi_no",
+   "fieldtype": "Data",
+   "label": "Vergi No / TCKN",
+   "reqd": 1
+  },
+  {
+   "default": "Gercek Kisi",
+   "fieldname": "alici_tipi",
+   "fieldtype": "Select",
+   "label": "Alıcı Tipi",
+   "options": "Gercek Kisi\nTuzel Kisi\nSerbest Meslek\nCiftci"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "vergi_dairesi",
+   "fieldtype": "Data",
+   "label": "Vergi Dairesi"
+  },
+  {
+   "fieldname": "donem",
+   "fieldtype": "Date",
+   "label": "Dönem",
+   "description": "Muhtasar dönemi (ayın ilk günü)"
+  },
+  {
+   "fieldname": "muhtasar_donemi",
+   "fieldtype": "Data",
+   "label": "Muhtasar Dönemi",
+   "description": "Örn: 2026/01"
+  },
+  {
+   "fieldname": "section_break_muhasebe",
+   "fieldtype": "Section Break",
+   "label": "Muhasebe Bağlantısı"
+  },
+  {
+   "fieldname": "gider_hesabi",
+   "fieldtype": "Link",
+   "label": "Gider Hesabı",
+   "options": "Account"
+  },
+  {
+   "fieldname": "stopaj_hesabi",
+   "fieldtype": "Link",
+   "label": "Stopaj Hesabı",
+   "options": "Account",
+   "description": "Örn: 360.01 Ödenecek Stopaj"
+  },
+  {
+   "fieldname": "journal_entry",
+   "fieldtype": "Link",
+   "label": "Yevmiye Fişi",
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "aciklama",
+   "fieldtype": "Small Text",
+   "label": "Açıklama"
+  },
+  {
+   "default": "Taslak",
+   "fieldname": "durum",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Durum",
+   "options": "Taslak\nOnaylandı\nBeyan Edildi\nİptal"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Stopaj",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "read": 1, "role": "Muhasebe Uzmanı", "write": 1},
+  {"read": 1, "role": "Mali Müşavir"}
+ ],
+ "quick_entry": 1,
+ "search_fields": "alici_adi, alici_vergi_no, stopaj_turu",
+ "sort_field": "stopaj_tarihi",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "alici_adi",
+ "track_changes": 1
+}

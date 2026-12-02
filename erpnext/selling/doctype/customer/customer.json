@@ -942,7 +942,7 @@
  ],
  "quick_entry": 1,
  "row_format": "Dynamic",
- "search_fields": "customer_group,territory, mobile_no,primary_address, alias",
+ "search_fields": "customer_group,territory, mobile_no,primary_address, alias, tax_id, customer_name",
  "show_name_in_global_search": 1,
  "sort_field": "creation",
  "sort_order": "DESC",

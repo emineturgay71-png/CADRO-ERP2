@@ -101,6 +101,10 @@ setup_wizard_requires = "assets/erpnext/js/setup_wizard.js"
 setup_wizard_stages = "erpnext.setup.setup_wizard.setup_wizard.get_setup_stages"
 
 after_install = "erpnext.setup.install.after_install"
+after_migrate = [
+    "erpnext.regional.apply_country_report_visibility",
+    "erpnext.regional.turkey.setup.install_default_data_after_migrate",
+]
 
 after_app_install = "erpnext.setup.install.after_app_install"
 after_app_uninstall = "erpnext.setup.install.after_app_uninstall"
@@ -463,6 +467,14 @@ doc_events = {
 	},
 	"Company": {
 		"after_rename": "erpnext.regional.rename_vat_settings",
+		"on_update": [
+			"erpnext.regional.apply_country_report_visibility",
+			"erpnext.regional.turkey.setup.set_company_defaults",
+		],
+	},
+	"Journal Entry": {
+		"on_submit": "erpnext.regional.turkey.yevmiye_hooks.set_yevmiye_number",
+		"on_cancel": "erpnext.regional.turkey.yevmiye_hooks.clear_yevmiye_number",
 	},
 	"Address": {
 		"validate": [
@@ -559,6 +571,7 @@ scheduler_events = {
 		"erpnext.buying.doctype.supplier_quotation.supplier_quotation.set_expired_status",
 		"erpnext.accounts.doctype.process_statement_of_accounts.process_statement_of_accounts.send_auto_email",
 		"erpnext.accounts.utils.auto_create_exchange_rate_revaluation_daily",
+		"erpnext.regional.turkey.tcmb_rates.fetch_tcmb_rates",
 		"erpnext.accounts.utils.run_ledger_health_checks",
 		"erpnext.assets.doctype.asset_maintenance_log.asset_maintenance_log.update_asset_maintenance_log_status",
 		"erpnext.stock.reorder_item.reorder_item",

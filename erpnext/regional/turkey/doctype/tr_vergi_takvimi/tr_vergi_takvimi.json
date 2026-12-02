@@ -1,0 +1,136 @@
+{
+ "actions": [],
+ "allow_import": 0,
+ "autoname": "field:title",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Türkiye vergi takvimi: KDV, muhtasar, BA/BS, geçici vergi, kurumlar vergisi beyan ve ödeme son tarihleri. Dashboard'da yaklaşan tarihler için uyarı üretir.",
+ "doctype": "DocType",
+ "document_type": "Setup",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "vergi_turu",
+  "aciklama",
+  "column_break_1",
+  "donem_baslangic",
+  "donem_bitis",
+  "beyan_son_tarih",
+  "odeme_son_tarih",
+  "section_break_1",
+  "hatirlatici_gun_once",
+  "tekrarlayan",
+  "aktif"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Başlık",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "vergi_turu",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Vergi Türü",
+   "options": "\nKDV Beyannamesi\nMuhtasar Beyanname\nBA Formu\nBS Formu\nGeçici Vergi\nKurumlar Vergisi\nDamga Vergisi\nDiğer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "aciklama",
+   "fieldtype": "Small Text",
+   "label": "Açıklama"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "donem_baslangic",
+   "fieldtype": "Date",
+   "label": "Dönem Başlangıç"
+  },
+  {
+   "fieldname": "donem_bitis",
+   "fieldtype": "Date",
+   "label": "Dönem Bitiş"
+  },
+  {
+   "fieldname": "beyan_son_tarih",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Beyan Son Tarih",
+   "reqd": 1
+  },
+  {
+   "fieldname": "odeme_son_tarih",
+   "fieldtype": "Date",
+   "label": "Ödeme Son Tarih"
+  },
+  {
+   "fieldname": "section_break_1",
+   "fieldtype": "Section Break"
+  },
+  {
+   "default": "7",
+   "fieldname": "hatirlatici_gun_once",
+   "fieldtype": "Int",
+   "label": "Kaç Gün Önce Hatırlat",
+   "description": "Son tarihten kaç gün önce dashboard'da uyarı gösterilsin"
+  },
+  {
+   "default": "0",
+   "fieldname": "tekrarlayan",
+   "fieldtype": "Check",
+   "label": "Her Yıl Tekrarlansın"
+  },
+  {
+   "default": "1",
+   "fieldname": "aktif",
+   "fieldtype": "Check",
+   "label": "Aktif"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Vergi Takvimi",
+ "naming_rule": "",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "Muhasebe Uzmanı",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Mali Müşavir"
+  }
+ ],
+ "quick_entry": 1,
+ "search_fields": "vergi_turu, beyan_son_tarih",
+ "sort_field": "beyan_son_tarih",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "title",
+ "track_changes": 1,
+ "track_seen": 1,
+ "track_views": 0
+}

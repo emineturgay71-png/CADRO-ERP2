@@ -1,0 +1,149 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "format:DOVIZ-{YYYY}-{#####}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Dövizli işlem takibi. Döviz alım/satım, kur farkı faturası, TCMB efektif kur entegrasyonu için altyapı.",
+ "doctype": "DocType",
+ "document_type": "Transaction",
+ "engine": "InnoDB",
+ "field_order": [
+  "islem_tarihi",
+  "islem_turu",
+  "doviz_cinsi",
+  "column_break_1",
+  "doviz_tutari",
+  "doviz_kuru",
+  "tl_karsiligi",
+  "kur_farki",
+  "section_break_1",
+  "karsi_taraf",
+  "karsi_taraf_vergi_no",
+  "belge_no",
+  "column_break_2",
+  "gider_hesabi",
+  "gelir_hesabi",
+  "journal_entry",
+  "aciklama"
+ ],
+ "fields": [
+  {
+   "fieldname": "islem_tarihi",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "İşlem Tarihi",
+   "reqd": 1
+  },
+  {
+   "fieldname": "islem_turu",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "İşlem Türü",
+   "options": "Doviz Alim\nDoviz Satim\nKur Farki Faturasi\nDovizli Fatura\nDovizli Tahsilat\nDovizli Odeme\nSwap/Forward",
+   "reqd": 1
+  },
+  {
+   "default": "USD",
+   "fieldname": "doviz_cinsi",
+   "fieldtype": "Link",
+   "label": "Döviz Cinsi",
+   "options": "Currency",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "doviz_tutari",
+   "fieldtype": "Float",
+   "label": "Döviz Tutarı",
+   "reqd": 1
+  },
+  {
+   "fieldname": "doviz_kuru",
+   "fieldtype": "Float",
+   "label": "Döviz Kuru (TCMB)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "tl_karsiligi",
+   "fieldtype": "Currency",
+   "label": "TL Karşılığı",
+   "read_only": 1
+  },
+  {
+   "fieldname": "kur_farki",
+   "fieldtype": "Currency",
+   "label": "Kur Farkı",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_1",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "karsi_taraf",
+   "fieldtype": "Data",
+   "label": "Karşı Taraf"
+  },
+  {
+   "fieldname": "karsi_taraf_vergi_no",
+   "fieldtype": "Data",
+   "label": "Vergi No"
+  },
+  {
+   "fieldname": "belge_no",
+   "fieldtype": "Data",
+   "label": "Belge No"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gider_hesabi",
+   "fieldtype": "Link",
+   "label": "Gider Hesabı",
+   "options": "Account"
+  },
+  {
+   "fieldname": "gelir_hesabi",
+   "fieldtype": "Link",
+   "label": "Gelir Hesabı",
+   "options": "Account"
+  },
+  {
+   "fieldname": "journal_entry",
+   "fieldtype": "Link",
+   "label": "Yevmiye Fişi",
+   "options": "Journal Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "aciklama",
+   "fieldtype": "Small Text",
+   "label": "Açıklama"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Doviz Takip",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "read": 1, "role": "Muhasebe Uzmanı", "write": 1},
+  {"read": 1, "role": "Mali Müşavir"}
+ ],
+ "quick_entry": 1,
+ "search_fields": "islem_turu, doviz_cinsi",
+ "sort_field": "islem_tarihi",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "islem_turu",
+ "track_changes": 1
+}

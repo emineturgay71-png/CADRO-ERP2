@@ -1,0 +1,134 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "format:BUTCE-{YYYY}-{#####}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Türk bütçe yönetimi. Yıllık bütçe planlama, gerçekleşen karşılaştırma, departman/proje bazlı bütçe takibi.",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "butce_adi",
+  "yil",
+  "butce_tipi",
+  "column_break_1",
+  "departman",
+  "proje",
+  "durum",
+  "section_break_kalemler",
+  "butce_kalemleri",
+  "section_break_ozet",
+  "toplam_butce",
+  "toplam_gerceklesen",
+  "sapma",
+  "sapma_yuzde"
+ ],
+ "fields": [
+  {
+   "fieldname": "butce_adi",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Bütçe Adı",
+   "reqd": 1
+  },
+  {
+   "fieldname": "yil",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Yıl",
+   "reqd": 1
+  },
+  {
+   "default": "Gider",
+   "fieldname": "butce_tipi",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Bütçe Tipi",
+   "options": "Gelir\nGider\nYatirim",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "departman",
+   "fieldtype": "Link",
+   "label": "Departman",
+   "options": "Department"
+  },
+  {
+   "fieldname": "proje",
+   "fieldtype": "Link",
+   "label": "Proje",
+   "options": "Project"
+  },
+  {
+   "default": "Taslak",
+   "fieldname": "durum",
+   "fieldtype": "Select",
+   "label": "Durum",
+   "options": "Taslak\nOnaylandi\nKapatildi"
+  },
+  {
+   "fieldname": "section_break_kalemler",
+   "fieldtype": "Section Break",
+   "label": "Bütçe Kalemleri"
+  },
+  {
+   "fieldname": "butce_kalemleri",
+   "fieldtype": "Table",
+   "label": "Bütçe Kalemleri",
+   "options": "TR Butce Kalemi"
+  },
+  {
+   "fieldname": "section_break_ozet",
+   "fieldtype": "Section Break",
+   "label": "Özet"
+  },
+  {
+   "fieldname": "toplam_butce",
+   "fieldtype": "Currency",
+   "label": "Toplam Bütçe",
+   "read_only": 1
+  },
+  {
+   "fieldname": "toplam_gerceklesen",
+   "fieldtype": "Currency",
+   "label": "Toplam Gerçekleşen",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sapma",
+   "fieldtype": "Currency",
+   "label": "Sapma",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sapma_yuzde",
+   "fieldtype": "Float",
+   "label": "Sapma %",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Butce",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "read": 1, "role": "Muhasebe Uzmanı", "write": 1},
+  {"read": 1, "role": "Mali Müşavir"}
+ ],
+ "quick_entry": 0,
+ "search_fields": "butce_adi, yil",
+ "sort_field": "yil",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "butce_adi",
+ "track_changes": 1
+}

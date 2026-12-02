@@ -1,0 +1,203 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "format:BORDRO-{personel}-{YYYY}-{MM}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "description": "Türk bordro (maaş) hesaplaması. Brüt ücretten SGK, işsizlik, gelir vergisi, damga vergisi kesintilerini hesaplar.",
+ "doctype": "DocType",
+ "document_type": "Document",
+ "engine": "InnoDB",
+ "field_order": [
+  "personel",
+  "donem",
+  "durum",
+  "column_break_1",
+  "calisma_gunu",
+  "odeme_tarihi",
+  "section_break_bordro",
+  "brut_ucret",
+  "sgk_matrah",
+  "sgk_iscı_payi",
+  "issizlik_iscı_payi",
+  "gelir_vergisi_matrah",
+  "gelir_vergisi",
+  "damga_vergisi",
+  "agi",
+  "column_break_4",
+  "toplam_kesinti",
+  "net_ucret",
+  "giydirilmis_ucret",
+  "section_break_kesintiler",
+  "sgk_primi_toplam",
+  "issizlik_primi_toplam",
+  "isveren_maliyeti",
+  "column_break_5",
+  "aciklama"
+ ],
+ "fields": [
+  {
+   "fieldname": "personel",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Personel",
+   "options": "TR Personel",
+   "reqd": 1
+  },
+  {
+   "fieldname": "donem",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Dönem (Ay/Yıl)",
+   "reqd": 1,
+   "description": "Bordronun ait olduğu ayın ilk günü"
+  },
+  {
+   "default": "Taslak",
+   "fieldname": "durum",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Durum",
+   "options": "Taslak\nOnaylandı\nÖdendi\nİptal"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "30",
+   "fieldname": "calisma_gunu",
+   "fieldtype": "Int",
+   "label": "Çalışma Günü"
+  },
+  {
+   "fieldname": "odeme_tarihi",
+   "fieldtype": "Date",
+   "label": "Ödeme Tarihi"
+  },
+  {
+   "fieldname": "section_break_bordro",
+   "fieldtype": "Section Break",
+   "label": "Bordro Hesaplama"
+  },
+  {
+   "fieldname": "brut_ucret",
+   "fieldtype": "Currency",
+   "label": "Brüt Ücret (TL)",
+   "read_only": 1,
+   "description": "Personel kaydından otomatik getirilir"
+  },
+  {
+   "fieldname": "sgk_matrah",
+   "fieldtype": "Currency",
+   "label": "SGK Matrahı (TL)"
+  },
+  {
+   "fieldname": "sgk_iscı_payi",
+   "fieldtype": "Currency",
+   "label": "SGK İşçi Payı %14"
+  },
+  {
+   "fieldname": "issizlik_iscı_payi",
+   "fieldtype": "Currency",
+   "label": "İşsizlik İşçi Payı %1"
+  },
+  {
+   "fieldname": "gelir_vergisi_matrah",
+   "fieldtype": "Currency",
+   "label": "Gelir Vergisi Matrahı"
+  },
+  {
+   "fieldname": "gelir_vergisi",
+   "fieldtype": "Currency",
+   "label": "Gelir Vergisi %15+"
+  },
+  {
+   "fieldname": "damga_vergisi",
+   "fieldtype": "Currency",
+   "label": "Damga Vergisi %0,759"
+  },
+  {
+   "fieldname": "agi",
+   "fieldtype": "Currency",
+   "label": "AGİ (Asgari Geçim İndirimi)"
+  },
+  {
+   "fieldname": "column_break_4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "toplam_kesinti",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Toplam Kesinti"
+  },
+  {
+   "fieldname": "net_ucret",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Net Ücret (TL)"
+  },
+  {
+   "fieldname": "giydirilmis_ucret",
+   "fieldtype": "Currency",
+   "label": "Giydirilmiş Ücret"
+  },
+  {
+   "fieldname": "section_break_kesintiler",
+   "fieldtype": "Section Break",
+   "label": "İşveren Payı"
+  },
+  {
+   "fieldname": "sgk_primi_toplam",
+   "fieldtype": "Currency",
+   "label": "SGK Toplam Prim"
+  },
+  {
+   "fieldname": "issizlik_primi_toplam",
+   "fieldtype": "Currency",
+   "label": "İşsizlik Toplam Prim"
+  },
+  {
+   "fieldname": "isveren_maliyeti",
+   "fieldtype": "Currency",
+   "label": "İşveren Toplam Maliyeti"
+  },
+  {
+   "fieldname": "column_break_5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "aciklama",
+   "fieldtype": "Small Text",
+   "label": "Açıklama"
+  },
+  {
+   "fieldname": "journal_entry",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Muhasebe Kaydı",
+   "options": "Journal Entry",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "TR Bordro",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "read": 1, "role": "Muhasebe Uzmanı", "write": 1},
+  {"read": 1, "role": "Mali Müşavir"}
+ ],
+ "quick_entry": 0,
+ "search_fields": "personel, donem",
+ "sort_field": "donem",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "personel",
+ "track_changes": 1
+}

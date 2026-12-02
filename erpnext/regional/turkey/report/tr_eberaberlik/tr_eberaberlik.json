@@ -1,0 +1,9 @@
+{"add_total_row":1,"creation":"2026-11-28","disabled":0,"doc_type":"GL Entry","doctype":"Report",
+"filters":[
+ {"default":"This Month","fieldname":"from_date","fieldtype":"Date","label":"Başlangıç Tarihi","reqd":1},
+ {"default":"Today","fieldname":"to_date","fieldtype":"Date","label":"Bitiş Tarihi","reqd":1},
+ {"fieldname":"company","fieldtype":"Link","label":"Şirket","options":"Company","reqd":1},
+ {"default":"5000","fieldname":"limit_tutar","fieldtype":"Currency","label":"Alt Limit (TL)"}
+],"is_standard":"No","module":"Regional","name":"TR E-Beraberlik","owner":"Administrator",
+"ref_doctype":"GL Entry","report_name":"TR E-Beraberlik","report_type":"Script Report",
+"roles":[{"role":"System Manager"},{"role":"Accounts Manager"},{"role":"Accounts User"}],"timeout":0}

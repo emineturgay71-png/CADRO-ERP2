@@ -1,0 +1,211 @@
+{
+ "actions": [],
+ "autoname": "field:id",
+ "creation": "2026-11-28 00:00:00.000000",
+ "custom": 1,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "id",
+  "section_general",
+  "production_mode",
+  "test_credentials",
+  "section_integration",
+  "adaptor_type",
+  "provider_api_url",
+  "provider_api_key",
+  "is_e_arsiv",
+  "mali_muhur_path",
+  "mali_muhur_password",
+  "api_key",
+  "api_secret",
+  "entegrator_vkn",
+  "section_company",
+  "company",
+  "company_tax_id",
+  "etiket",
+  "webservis_kullanici",
+  "webservis_sifre",
+  "section_logs",
+  "last_sync",
+  "total_sent",
+  "total_errors"
+ ],
+ "fields": [
+  {
+   "default": "gib-main",
+   "fieldname": "id",
+   "fieldtype": "Data",
+   "label": "ID",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "section_general",
+   "fieldtype": "Section Break",
+   "label": "Genel Ayarlar"
+  },
+  {
+   "default": "0",
+   "fieldname": "production_mode",
+   "fieldtype": "Check",
+   "label": "Üretim Modu (Test değil)"
+  },
+  {
+   "description": "Test ortamında çalışırken işaretli",
+   "default": "1",
+   "fieldname": "test_credentials",
+   "fieldtype": "Check",
+   "label": "Test Sunucularını Kullan"
+  },
+  {
+   "fieldname": "section_integration",
+   "fieldtype": "Section Break",
+   "label": "Entegrasyon Ayarları"
+  },
+  {
+   "default": "GIB",
+   "fieldname": "adaptor_type",
+   "fieldtype": "Select",
+   "label": "Entegratör Seçimi",
+   "options": "GIB\nParasut\nLogo\nUyumsoft",
+   "description": "E-belge gönderimi için kullanılacak entegratör. GIB: Doğrudan GİB Özel Entegrasyon, Parasut: Paraşüt API, Logo: Logo API"
+  },
+  {
+   "description": "Entegratör API uç noktası (ör. https://api.parasut.com/v4). GIB seçiliyse boş bırakılır.",
+   "fieldname": "provider_api_url",
+   "fieldtype": "Data",
+   "label": "Entegratör API URL"
+  },
+  {
+   "description": "Entegratör API anahtarı veya token",
+   "fieldname": "provider_api_key",
+   "fieldtype": "Password",
+   "label": "Entegratör API Anahtarı"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_e_arsiv",
+   "fieldtype": "Check",
+   "label": "E-Arşiv Modu",
+   "description": "E-fatura yerine e-arşiv faturası gönderimi için işaretleyin"
+  },
+  {
+   "description": "Mali Mühür .pfx/.p12 dosya yolu (yalnızca GIB entegratörü için)",
+   "fieldname": "mali_muhur_path",
+   "fieldtype": "Data",
+   "label": "Mali Mühür Dosya Yolu",
+   "depends_on": "eval:doc.adaptor_type=='GIB'"
+  },
+  {
+   "fieldname": "mali_muhur_password",
+   "fieldtype": "Password",
+   "label": "Mali Mühür Şifresi",
+   "depends_on": "eval:doc.adaptor_type=='GIB'"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Data",
+   "label": "API Anahtarı (Eski)",
+   "hidden": 1
+  },
+  {
+   "fieldname": "api_secret",
+   "fieldtype": "Password",
+   "label": "API Gizli Anahtarı (Eski)",
+   "hidden": 1
+  },
+  {
+   "fieldname": "entegrator_vkn",
+   "fieldtype": "Data",
+   "label": "Entegratör VKN"
+  },
+  {
+   "fieldname": "section_company",
+   "fieldtype": "Section Break",
+   "label": "Şirket Bilgileri"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Şirket",
+   "options": "Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company_tax_id",
+   "fieldtype": "Data",
+   "label": "Vergi Kimlik No"
+  },
+  {
+   "fieldname": "etiket",
+   "fieldtype": "Data",
+   "label": "GB/PK Etiketi"
+  },
+  {
+   "fieldname": "webservis_kullanici",
+   "fieldtype": "Data",
+   "label": "Web Servis Kullanıcı Adı"
+  },
+  {
+   "fieldname": "webservis_sifre",
+   "fieldtype": "Password",
+   "label": "Web Servis Şifresi"
+  },
+  {
+   "fieldname": "section_logs",
+   "fieldtype": "Section Break",
+   "label": "İstatistik"
+  },
+  {
+   "fieldname": "last_sync",
+   "fieldtype": "Datetime",
+   "label": "Son Senkronizasyon",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_sent",
+   "fieldtype": "Int",
+   "label": "Gönderilen Toplam",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "total_errors",
+   "fieldtype": "Int",
+   "label": "Hatalı Toplam",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-11-28 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Regional",
+ "name": "GIB EBelge Settings",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Accounts Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "title_field": "id",
+ "track_changes": 1
+}

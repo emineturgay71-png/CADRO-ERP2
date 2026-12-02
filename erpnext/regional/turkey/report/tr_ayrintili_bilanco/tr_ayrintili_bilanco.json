@@ -1,0 +1,22 @@
+{
+ "add_total_row": 0,
+ "creation": "2026-11-28 00:00:00.000000",
+ "disabled": 0,
+ "doc_type": "GL Entry",
+ "doctype": "Report",
+ "filters": [
+  {"default": "Today", "fieldname": "to_date", "fieldtype": "Date", "label": "Bilanço Tarihi", "reqd": 1},
+  {"fieldname": "company", "fieldtype": "Link", "label": "Şirket", "options": "Company", "reqd": 1}
+ ],
+ "is_standard": "No",
+ "module": "Regional",
+ "name": "TR Ayrintili Bilanco",
+ "owner": "Administrator",
+ "ref_doctype": "GL Entry",
+ "report_name": "TR Ayrintili Bilanco",
+ "report_type": "Script Report",
+ "roles": [
+  {"role": "System Manager"}, {"role": "Accounts Manager"}, {"role": "Accounts User"}
+ ],
+ "timeout": 0
+}
