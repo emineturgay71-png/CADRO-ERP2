@@ -225,6 +225,12 @@ erpnext.TransactionController = class TransactionController extends erpnext.taxe
 				}
 
 				erpnext.accounts.dimensions.copy_dimension_from_first_row(frm, cdt, cdn, "items");
+
+				// CADRO: When item_code is already set (via add_child API),
+				// directly call the item_code handler to fetch item details
+				if (item.item_code) {
+					me.item_code(frm.doc, cdt, cdn);
+				}
 			},
 		});
 

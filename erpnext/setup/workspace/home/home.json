@@ -140,14 +140,14 @@
   },
   {
    "color": "Grey",
-   "doc_view": "New",
+   "doc_view": "List",
    "label": "New Customer",
    "link_to": "Customer",
    "type": "DocType"
   },
   {
    "color": "Grey",
-   "doc_view": "New",
+   "doc_view": "List",
    "label": "New Item",
    "link_to": "Item",
    "type": "DocType"
