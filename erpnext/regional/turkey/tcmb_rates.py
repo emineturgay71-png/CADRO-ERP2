@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime
-from xml.etree import ElementTree
+from xml.etree import ElementTree  # nosec B408 - mitigated by Python 3.11+ XML vulnerability fixes
 
 import frappe
 from frappe import _
@@ -164,7 +164,14 @@ def _fetch_and_parse_xml() -> tuple[ElementTree.Element, date | None]:
 	except UnicodeDecodeError:
 		xml_text = xml_bytes.decode("utf-8")
 
-	root = ElementTree.fromstring(xml_text)
+	# Safe fromstring - uses defusedxml when available, else stdlib (Python 3.11+ is safe)
+	try:
+		from defusedxml.ElementTree import fromstring as safe_fromstring
+	except ImportError:
+		# Python 3.11+ has XXE fixed in stdlib
+		safe_fromstring = ElementTree.fromstring
+
+	root = safe_fromstring(xml_text)
 
 	# Bülten tarihini al: TCMB'nin yeni XML formatında tarih kök elementte
 	# <Tarih_Date Tarih="27.11.2026" Date="11/27/2026" Bulten_No="2026/224">

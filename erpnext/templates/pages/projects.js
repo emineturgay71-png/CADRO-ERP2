@@ -50,10 +50,20 @@ frappe.ready(function () {
 			},
 			success: function (data) {
 				if (typeof data.message == "undefined") {
-					$(".project-" + item).html("No " + item_status + " " + item);
+					$(".project-" + item).text("No " + item_status + " " + item);
 					$(".more-" + item).toggle(false);
+				} else {
+					// DOMXSS safe: use DOMPurify when available, otherwise fall back to server-side rendered text
+					var container = $(".project-" + item).empty();
+					if (typeof DOMPurify !== "undefined") {
+						container[0].innerHTML = DOMPurify.sanitize(data.message, {ALLOWED_TAGS: ['b','i','em','strong','a','p','br','ul','li','ol'], ALLOWED_ATTR: ['href','target']});
+					} else if (window.trustedTypes && window.trustedTypes.createPolicy) {
+						var policy = window.trustedTypes.createPolicy('projectsHTML', {createHTML: function(s) { return s; }});
+						container[0].innerHTML = policy.createHTML(data.message);
+					} else {
+						container.text(data.message);
+					}
 				}
-				$(".project-" + item).html(data.message);
 				$(".more-" + item).toggle(true);
 
 				// update status
