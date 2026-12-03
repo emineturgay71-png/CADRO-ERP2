@@ -64,6 +64,7 @@ def get_bank_transactions(
 	all_transactions: bool = False,
 ):
 	# returns bank transactions for a bank account
+	frappe.has_permission("Bank Account", "read", doc=bank_account, throw=True)
 	validate_date_range(from_date, to_date)
 
 	filters = []
@@ -149,6 +150,7 @@ def update_bank_transaction(
 ):
 	# updates bank transaction based on the new parameters provided by the user from Vouchers
 	bank_transaction = frappe.get_doc("Bank Transaction", bank_transaction_name)
+	bank_transaction.check_permission("write")
 	bank_transaction.reference_number = reference_number
 	bank_transaction.party_type = party_type
 	bank_transaction.party = party

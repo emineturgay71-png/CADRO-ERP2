@@ -25,6 +25,7 @@ from erpnext.accounts.doctype.bank_reconciliation_tool.bank_reconciliation_tool 
 	get_older_unreconciled_transactions,
 	reconcile_vouchers,
 	search_for_transfer_transaction,
+	update_bank_transaction,
 	update_clearance_date,
 )
 from erpnext.accounts.doctype.journal_entry.test_journal_entry import make_journal_entry
@@ -129,6 +130,22 @@ class TestBankReconciliationTool(ERPNextTestSuite, AccountsTestMixin):
 		# assert API output post reconciliation
 		transactions = get_bank_transactions(self.bank_account, from_date, to_date)
 		self.assertEqual(len(transactions), 0)
+
+	def test_get_bank_transactions_fences_the_bank_account(self):
+		"""A user fenced to another company must not read bank transactions."""
+		self.make_bank_transaction(today())
+		user = make_company_fenced_user("brt-transactions@example.com", ["Accounts User"], "_Test Company 1")
+		with as_user(user):
+			with self.assertRaises(frappe.PermissionError):
+				get_bank_transactions(self.bank_account)
+
+	def test_update_bank_transaction_fences_the_transaction(self):
+		"""A user outside the transaction company must not update it."""
+		transaction = self.make_bank_transaction(today())
+		user = make_company_fenced_user("brt-update@example.com", ["Accounts User"], "_Test Company 1")
+		with as_user(user):
+			with self.assertRaises(frappe.PermissionError):
+				update_bank_transaction(transaction.name, "UNAUTHORIZED")
 
 	def make_bank_transaction(self, date, deposit=100, withdrawal=0):
 		return (
