@@ -1,0 +1,15 @@
+.git
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.venv
+banking/dist
+cadro/.env
+cadro/secrets
+cadro/certs
+cadro/backups
+sites
+*.db
+*.pem
+*.key
+*.log

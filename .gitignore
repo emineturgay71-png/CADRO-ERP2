@@ -23,3 +23,18 @@ node_modules/
 # Banking SPA
 erpnext/public/banking
 erpnext/www/banking.html
+
+# Local deployment secrets and customer data — never commit these.
+**/.env
+**/.env.*
+!banking/.env.production
+cadro/secrets/
+cadro/certs/
+cadro/backups/
+cadro/control_plane.db
+sites/
+**/site_config.json
+**/common_site_config.json
+*.pem
+*.key
+*.db
