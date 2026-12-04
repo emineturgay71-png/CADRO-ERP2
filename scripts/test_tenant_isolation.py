@@ -250,7 +250,21 @@ def export_site(site: str, destination: Path) -> Path:
     return backups[0]
 
 
+def offboard_site(site: str, db_password: str) -> None:
+    result = subprocess.run(
+        ["bench", "drop-site", site, "--force", "--no-backup", "--db-root-password", db_password],
+        cwd=BENCH_PATH,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode:
+        raise IsolationFailure(f"offboard failed for {site} (exit={result.returncode})")
+
+
 def cleanup(site: str, db_password: str) -> None:
+    if not (BENCH_PATH / "sites" / site / "site_config.json").is_file():
+        return
     result = subprocess.run(
         [
             "bench",
@@ -330,7 +344,11 @@ def main() -> int:
             if any(tenants[1].site in name for name in exported_names):
                 raise IsolationFailure("tenant A export contains tenant B site material")
 
-        print("Tenant isolation smoke test passed: databases, sessions, documents, cache, and suspend lifecycle.")
+        offboard_site(tenants[0].site, db_password)
+        if wait_for_status(args.base_url, tenants[1].site, {200}) != 200:
+            raise IsolationFailure("offboarding tenant A affected tenant B")
+
+        print("Tenant isolation smoke test passed: databases, sessions, documents, cache, suspend, export, and offboard.")
         return 0
     finally:
         for tenant in reversed(tenants):
