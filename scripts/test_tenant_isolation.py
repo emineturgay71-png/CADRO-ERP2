@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import argparse
 import http.cookiejar
+import json
+import re
 import secrets
 import string
 import subprocess
@@ -35,6 +37,12 @@ class Tenant:
     site: str
     password: str
     db_name: str
+
+
+@dataclass(frozen=True)
+class Session:
+    jar: http.cookiejar.CookieJar
+    csrf: str
 
 
 def random_password() -> str:
@@ -96,15 +104,25 @@ def provision(site: str, password: str, db_password: str) -> Tenant:
     return Tenant(site, password, site_db_name(site))
 
 
-def request(base_url: str, site: str, path: str, jar: http.cookiejar.CookieJar | None = None, data: bytes | None = None):
+def request(
+    base_url: str,
+    site: str,
+    path: str,
+    jar: http.cookiejar.CookieJar | None = None,
+    data: bytes | None = None,
+    content_type: str = "application/x-www-form-urlencoded",
+    csrf_token: str | None = None,
+):
     cookie_jar = jar if jar is not None else http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
     request = urllib.request.Request(
         f"{base_url.rstrip('/')}{path}",
         data=data,
-        headers={"Host": site, "Content-Type": "application/x-www-form-urlencoded"} if data else {"Host": site},
+        headers={"Host": site, "Content-Type": content_type} if data else {"Host": site},
         method="POST" if data else "GET",
     )
+    if csrf_token:
+        request.add_header("X-Frappe-CSRF-Token", csrf_token)
     try:
         with opener.open(request, timeout=10) as response:
             return response.status, response.read()
@@ -114,25 +132,49 @@ def request(base_url: str, site: str, path: str, jar: http.cookiejar.CookieJar |
         raise IsolationFailure(f"HTTP request failed for {site}: {error.reason}") from error
 
 
-def login(base_url: str, tenant: Tenant) -> http.cookiejar.CookieJar:
+def login(base_url: str, tenant: Tenant) -> Session:
     jar = http.cookiejar.CookieJar()
     payload = urllib.parse.urlencode({"usr": "Administrator", "pwd": tenant.password}).encode()
-    status, _ = request(base_url, tenant.site, "/api/method/login", jar, payload)
+    status, body = request(base_url, tenant.site, "/api/method/login", jar, payload)
     if status != 200:
         raise IsolationFailure(f"login failed for temporary tenant {tenant.site}")
-    return jar
+    csrf = ""
+    try:
+        message = json.loads(body).get("message", {})
+        csrf = str(message.get("csrf_token", "")) if isinstance(message, dict) else ""
+    except (ValueError, TypeError):
+        pass
+    if not csrf:
+        app_status, app_body = request(base_url, tenant.site, "/app", jar)
+        if app_status == 200:
+            match = re.search(rb'csrf_token["\']?\s*[:=]\s*["\']([^"\']+)', app_body)
+            csrf = match.group(1).decode() if match else ""
+    if not csrf:
+        raise IsolationFailure(f"login did not return a CSRF token for {tenant.site}")
+    return Session(jar, csrf)
 
 
-def logged_user(base_url: str, site: str, jar: http.cookiejar.CookieJar) -> str:
-    status, body = request(base_url, site, "/api/method/frappe.auth.get_logged_user", jar)
+def logged_user(base_url: str, site: str, session: Session) -> str:
+    status, body = request(base_url, site, "/api/method/frappe.auth.get_logged_user", session.jar)
     if status != 200:
         return f"<http-error:{status}>"
-    import json
-
     try:
         return str(json.loads(body)["message"])
     except (ValueError, KeyError, TypeError) as error:
         raise IsolationFailure(f"unexpected auth response for {site}") from error
+
+
+def create_todo(base_url: str, tenant: Tenant, session: Session, marker: str) -> str:
+    document = json.dumps([{"doctype": "ToDo", "description": marker, "status": "Open"}])
+    output = run_bench(tenant.site, "execute", "frappe.client.insert", "--args", document)
+    try:
+        return str(json.loads(output.strip().splitlines()[-1])["name"])
+    except (ValueError, KeyError, TypeError, IndexError) as error:
+        raise IsolationFailure(f"unexpected document response for {tenant.site}") from error
+
+
+def get_document(base_url: str, site: str, session: Session, name: str) -> tuple[int, bytes]:
+    return request(base_url, site, f"/api/resource/ToDo/{urllib.parse.quote(name, safe='')}", session.jar)
 
 
 def cleanup(site: str, db_password: str) -> None:
@@ -187,7 +229,13 @@ def main() -> int:
         if not (second_on_a == "Guest" or second_on_a.startswith("<http-error:")):
             raise IsolationFailure(f"tenant B session was accepted by tenant A (user={second_on_a!r})")
 
-        print("Tenant isolation smoke test passed: separate databases and sessions.")
+        marker = f"phase3-{suffix}-tenant-a"
+        document_name = create_todo(args.base_url, tenants[0], first_jar, marker)
+        cross_status, cross_body = get_document(args.base_url, tenants[1].site, second_jar, document_name)
+        if cross_status == 200 and marker.encode() in cross_body:
+            raise IsolationFailure("tenant B read tenant A's marker document")
+
+        print("Tenant isolation smoke test passed: separate databases, sessions, and documents.")
         return 0
     finally:
         for tenant in reversed(tenants):
