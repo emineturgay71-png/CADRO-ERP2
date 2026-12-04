@@ -18,6 +18,8 @@ import re
 import secrets
 import string
 import subprocess
+import time
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,6 +28,7 @@ from pathlib import Path
 
 BENCH_PATH = Path("/home/frappe/cadro-data/frappe-bench")
 SITE_PREFIX = "phase2"
+PHASE4_PREFIX = "phase4"
 
 
 class IsolationFailure(RuntimeError):
@@ -177,6 +180,76 @@ def get_document(base_url: str, site: str, session: Session, name: str) -> tuple
     return request(base_url, site, f"/api/resource/ToDo/{urllib.parse.quote(name, safe='')}", session.jar)
 
 
+def set_cache_marker(site: str, marker: str) -> None:
+    result = subprocess.run(
+        [
+            "bench",
+            "--site",
+            site,
+            "execute",
+            "frappe.cache.set_value",
+            "--args",
+            json.dumps(["phase4-isolation-marker", marker]),
+        ],
+        cwd=BENCH_PATH,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode:
+        raise IsolationFailure(f"cache marker setup failed for {site} (exit={result.returncode})")
+
+
+def read_cache_marker(site: str) -> str | None:
+    result = subprocess.run(
+        [
+            "bench",
+            "--site",
+            site,
+            "execute",
+            "frappe.cache.get_value",
+            "--args",
+            json.dumps(["phase4-isolation-marker"]),
+        ],
+        cwd=BENCH_PATH,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode:
+        raise IsolationFailure(f"cache marker read failed for {site} (exit={result.returncode})")
+    return result.stdout.strip().splitlines()[-1] or None
+
+
+def set_site_config(site: str, key: str, value: str) -> None:
+    run_bench(site, "set-config", key, value)
+
+
+def http_status(base_url: str, site: str, path: str = "/api/method/ping") -> int:
+    status, _ = request(base_url, site, path)
+    return status
+
+
+def wait_for_status(base_url: str, site: str, expected: set[int], timeout: float = 75) -> int:
+    deadline = time.monotonic() + timeout
+    last_status = 0
+    while time.monotonic() < deadline:
+        last_status = http_status(base_url, site)
+        if last_status in expected:
+            return last_status
+        time.sleep(1)
+    return last_status
+
+
+def export_site(site: str, destination: Path) -> Path:
+    destination.mkdir(parents=True, exist_ok=True)
+    run_bench(site, "backup", "--with-files", "--backup-path", str(destination))
+    backups = sorted(destination.glob("*"), key=lambda item: item.stat().st_mtime, reverse=True)
+    if not backups:
+        raise IsolationFailure(f"no export was created for {site}")
+    return backups[0]
+
+
 def cleanup(site: str, db_password: str) -> None:
     result = subprocess.run(
         [
@@ -235,7 +308,29 @@ def main() -> int:
         if cross_status == 200 and marker.encode() in cross_body:
             raise IsolationFailure("tenant B read tenant A's marker document")
 
-        print("Tenant isolation smoke test passed: separate databases, sessions, and documents.")
+        cache_a = f"{PHASE4_PREFIX}-{suffix}-a"
+        cache_b = f"{PHASE4_PREFIX}-{suffix}-b"
+        set_cache_marker(tenants[0].site, cache_a)
+        set_cache_marker(tenants[1].site, cache_b)
+        if read_cache_marker(tenants[0].site) != cache_a or read_cache_marker(tenants[1].site) != cache_b:
+            raise IsolationFailure("tenant cache markers were not isolated")
+
+        set_site_config(tenants[0].site, "maintenance_mode", "1")
+        set_site_config(tenants[0].site, "allow_reads_during_maintenance", "0")
+        if wait_for_status(args.base_url, tenants[1].site, {200}) != 200:
+            raise IsolationFailure("suspending tenant A affected tenant B")
+        if wait_for_status(args.base_url, tenants[0].site, {503}) == 200:
+            raise IsolationFailure("suspended tenant A still served the health endpoint")
+        set_site_config(tenants[0].site, "maintenance_mode", "0")
+        set_site_config(tenants[0].site, "allow_reads_during_maintenance", "1")
+
+        with tempfile.TemporaryDirectory(prefix="phase4-export-") as export_root:
+            export_path = export_site(tenants[0].site, Path(export_root))
+            exported_names = {item.name for item in export_path.rglob("*")}
+            if any(tenants[1].site in name for name in exported_names):
+                raise IsolationFailure("tenant A export contains tenant B site material")
+
+        print("Tenant isolation smoke test passed: databases, sessions, documents, cache, and suspend lifecycle.")
         return 0
     finally:
         for tenant in reversed(tenants):
