@@ -38,6 +38,9 @@ jobs:
       - name: Control-plane tests
         run: python -m unittest cadro.saas.test_saas -v
 
+      - name: Phase 6 static security gate
+        run: python -m unittest discover -s scripts -p 'test_phase6_security_gate.py' -v
+
       - name: Pins resolve from the manifest
         run: |
           for component in frappe erpnext payments; do

@@ -20,6 +20,16 @@ services:
     image: mariadb:11.8@sha256:e1d5495f445654134f226f55a41ce0da227116f6f27f283101f405c794d841fc
     container_name: cadro-db
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     environment:
       MARIADB_ROOT_PASSWORD_FILE: /run/secrets/db_password
     secrets:
@@ -39,6 +49,10 @@ services:
     image: &redis-image redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     container_name: cadro-redis-cache
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: redis-server --appendonly no --save ""
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -51,6 +65,10 @@ services:
     image: *redis-image
     container_name: cadro-redis-queue
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: redis-server --appendonly no --save ""
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -63,6 +81,10 @@ services:
     image: *redis-image
     container_name: cadro-redis-socketio
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: redis-server --appendonly no --save ""
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -81,6 +103,10 @@ services:
     image: cadro-bench:${CADRO_IMAGE_TAG:-eval}
     container_name: cadro-bench
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: ["cadro-web"]
     depends_on:
       db:
@@ -122,6 +148,10 @@ services:
     image: cadro-bench:${CADRO_IMAGE_TAG:-eval}
     container_name: cadro-socketio
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: ["cadro-socketio"]
     depends_on:
       redis-socketio:
@@ -142,6 +172,10 @@ services:
     image: cadro-bench:${CADRO_IMAGE_TAG:-eval}
     container_name: cadro-worker
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: ["cadro-worker"]
     depends_on:
       db:
@@ -162,6 +196,10 @@ services:
     image: cadro-bench:${CADRO_IMAGE_TAG:-eval}
     container_name: cadro-scheduler
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: ["cadro-scheduler"]
     depends_on:
       db:
@@ -187,6 +225,10 @@ services:
     image: cadro-bench:${CADRO_IMAGE_TAG:-eval}
     container_name: cadro-backup
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: ["cadro-backup"]
     depends_on:
       db:
@@ -216,6 +258,10 @@ services:
     image: cadro-bench:${CADRO_IMAGE_TAG:-eval}
     container_name: cadro-control-plane
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     command: ["cadro-control-plane"]
     depends_on:
       db:
@@ -250,6 +296,10 @@ services:
     image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     container_name: cadro-nginx
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     depends_on:
       bench:
         condition: service_started
