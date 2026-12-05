@@ -87,8 +87,8 @@ Faz 6 kod değişikliği içermediği için otomatik doğrulama uygulanmaz. Her 
 ## 4 Aralık 2026 teknik doğrulama notu
 
 - Pilot `cadro-pilot.localhost` healthcheck başarılı; çalışan pilot imajı değiştirilmedi.
-- Cache'siz yeni imaj `cadro-bench:phase6-scan` başarıyla oluşturuldu.
-- Cache'siz imaj taraması: 4 CRITICAL, 320 HIGH, 1444 MEDIUM/HIGH/CRITICAL toplamı. Kritik bulguların üçü kernel `linux-libc-dev`, biri `libxml2`; Trivy raporunda düzeltme sürümü yok. Üretime geçişten önce base image/Docker host güncellemesi ve yeniden tarama gerekir.
+- Cache'siz sertleştirilmiş imaj `cadro-bench:phase6-updated` başarıyla oluşturuldu; Python 3.14 slim digest'i `sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604` olarak güncellendi.
+- Güncel imaj taraması: 4 CRITICAL, 319 HIGH, 1440 MEDIUM/HIGH/CRITICAL toplamı. Kritik bulguların üçü kernel `linux-libc-dev`, biri `libxml2`; Trivy raporunda düzeltme sürümü yok. Base image güncellemesi kritik sayıyı kapatmadı; Docker Desktop/Linux kernel ve upstream güvenlik yaması gereklidir.
 - Eski `cadro-bench:eval` imajı aynı gün 4 CRITICAL, 336 HIGH raporladı; cache'siz build HIGH sayısını azalttı ancak kritik kapıyı kapatmadı.
 - Control-plane/SaaS testleri `61/61`, HTTP/metrics testleri `10/10` geçti.
 - Pilot üzerinde banka test discovery'si `All Item Groups` fixture eksikliği nedeniyle çalışmadı; `allow_tests` test sonrası tekrar `0` yapıldı. Bu sonuç test ortamı blokajıdır, başarı kanıtı değildir.
